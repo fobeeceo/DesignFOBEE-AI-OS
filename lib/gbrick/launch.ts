@@ -18,3 +18,15 @@ export const NOT_LAUNCHED_MESSAGE = "이 매장은 곧 오픈해요. 지금은 �
  * 참고: lib/gbrick/constants.ts 의 POINT_DEFAULTS.rate(0.02) 는 예전 초안이며 아직 승인되지 않았다.
  */
 export const MEMBER_POINT_RATE = 0;
+
+/**
+ * 결제수단 목록 — 주문 화면이 이 목록을 그대로 보여 준다.
+ * 현재는 현장 결제만 연다. 카드·간편결제는 PG 계약·연동이 끝나면 enabled 를 true 로 바꾸고,
+ * 주문 화면의 결제 시작 부분(app/gbrick/(app)/cart/page.tsx)에 PG 결제창 호출을 연결한다. 연동 전에는 결제가 된 것처럼 꾸미지 않는다.
+ */
+export type PaymentMethodId = "ON_SITE" | "CARD" | "SIMPLE";
+export const PAYMENT_METHODS: readonly { id: PaymentMethodId; label: string; sub: string; enabled: boolean }[] = [
+  { id: "ON_SITE", label: "현장 결제", sub: "픽업할 때 매장 카운터에서 결제해요", enabled: true },
+  { id: "CARD", label: "카드결제", sub: "결제 연동을 준비하고 있어요", enabled: false },
+  { id: "SIMPLE", label: "간편결제 (카카오페이·네이버페이)", sub: "결제 연동을 준비하고 있어요", enabled: false },
+];

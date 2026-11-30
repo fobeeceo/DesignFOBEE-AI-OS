@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ON_SITE_PAYMENT_NOTICE } from "@/lib/gbrick/launch";
+import { ON_SITE_PAYMENT_NOTICE, PAYMENT_METHODS, type PaymentMethodId } from "@/lib/gbrick/launch";
+import { CUSTOM_NOTE, NOTE_MAX, NOTE_PRESETS, buildOrderNote } from "@/lib/gbrick/orderNotes";
 import { getGroupMode, loadGroupLocal, loadGroupName, saveGroupLocal, setGroupMode } from "@/lib/gbrick/groupClient";
 
 interface CartItem {
@@ -25,6 +26,12 @@ export default function CartPage() {
   const [pickupName, setPickupName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const [store, setStore] = useState<{ name: string; address?: string } | null>(null);
+  const [notePreset, setNotePreset] = useState<string>(NOTE_PRESETS[0]);
+  const [customNote, setCustomNote] = useState("");
+  const [payMethod] = useState<PaymentMethodId>("ON_SITE");
+  const [agreed, setAgreed] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
 
   // 함께오더에 담는 중이면 "주문하기" 대신 "함께오더에 올리기"가 된다 (주문은 방장이 방 화면에서 한 번에 한다)
   const [groupCode, setGroupCode] = useState<string | null>(null);
@@ -35,6 +42,15 @@ export default function CartPage() {
     } catch {}
     setGroupCode(getGroupMode());
   }, []);
+
+  // 주문 화면 위쪽에 보일 매장 이름·주소 (못 읽어도 주문은 된다)
+  const storeId = cart?.storeId;
+  useEffect(() => {
+    if (!storeId) return;
+    fetch(`/api/gbrick/admin/stores/${storeId}`).then(r => r.json())
+      .then((d: { store?: { name: string; address?: string } }) => { if (d.store) setStore(d.store); })
+      .catch(() => {});
+  }, [storeId]);
 
   // 같은 메뉴가 옵션만 달리해 여러 줄일 수 있어, 줄 번호로 고른다
   function updateQty(index: number, delta: number) {
@@ -135,6 +151,7 @@ export default function CartPage() {
           storeId: cart!.storeId,
           items: cart!.items,
           pickupName,
+          note: buildOrderNote(notePreset, customNote),
         }),
       });
       const data = await res.json();
@@ -149,105 +166,130 @@ export default function CartPage() {
     }
   }
 
+  const checkout = !groupCode; // 함께오더에 담는 중이 아니면 "주문/결제" 화면
+  const menuHref = `/gbrick/stores/${cart.storeId}/menu`;
+  const canOrder = agreed && !loading;
+
   return (
-    <main className="flex flex-col min-h-screen pb-32" style={{ background: "#FAF8F5" }}>
-      <header
-        className="flex items-center px-4 bg-white border-b border-stone-100"
-        style={{ height: 56, paddingTop: "env(safe-area-inset-top)" }}
-      >
-        <Link href="/gbrick/stores" className="p-1 mr-2" aria-label="뒤로">
+    <main className="flex flex-col min-h-screen pb-40" style={{ background: "#FAF8F5" }}>
+      <header className="flex items-center px-4 bg-white border-b border-stone-100" style={{ height: 56, paddingTop: "env(safe-area-inset-top)" }}>
+        <Link href={groupCode ? `/gbrick/group/${groupCode}` : menuHref} className="p-1 mr-2" aria-label="뒤로">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
             <polyline points="15 18 9 12 15 6"/>
           </svg>
         </Link>
-        <span className="font-bold text-base" style={{ color: "#2C1A0E" }}>장바구니</span>
+        <div className="min-w-0">
+          <p className="font-bold text-base leading-tight" style={{ color: "#2C1A0E" }}>{checkout ? (store?.name ?? "주문하기") : "함께오더 담기"}</p>
+          {checkout && store?.address && <p className="text-xs text-stone-500 truncate">{store.address}</p>}
+        </div>
       </header>
 
       <div className="px-4 pt-4 flex flex-col gap-3">
-        {/* Items */}
+        {/* 주문 메뉴 */}
+        <p className="font-black text-lg text-stone-800 mt-1">주문 메뉴</p>
         <div className="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
           {cart.items.map((item, i) => (
-            <div
-              key={`${item.menuId}-${i}`}
-              className={`flex items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-stone-100" : ""}`}
-            >
+            <div key={`${item.menuId}-${i}`} className={`flex items-center gap-3 px-4 py-3.5 ${i > 0 ? "border-t border-stone-100" : ""}`}>
               <div className="flex-1 min-w-0">
                 <p className="font-semibold text-sm text-stone-800">{item.menuName}</p>
-                {item.options.length > 0 && (
-                  <p className="text-xs text-stone-400 mt-0.5">
-                    {item.options.map(o => o.optionName).join(" · ")}
-                  </p>
-                )}
-                <p className="text-sm font-bold mt-0.5" style={{ color: "#2C1A0E" }}>
-                  {(item.unitPrice * item.quantity).toLocaleString()}원
-                </p>
+                {item.options.length > 0 && <p className="text-xs text-stone-400 mt-0.5">{item.options.map(o => o.optionName).join(" · ")}</p>}
+                <p className="text-sm font-bold mt-0.5" style={{ color: "#2C1A0E" }}>{(item.unitPrice * item.quantity).toLocaleString()}원</p>
               </div>
               <div className="flex items-center gap-2 shrink-0">
-                <button
-                  onClick={() => updateQty(i, -1)}
-                  className="w-8 h-8 rounded-full border border-stone-200 text-stone-600 font-bold flex items-center justify-center"
-                >
-                  −
-                </button>
+                <button onClick={() => updateQty(i, -1)} aria-label="수량 줄이기" className="w-8 h-8 rounded-full border border-stone-200 text-stone-600 font-bold flex items-center justify-center">−</button>
                 <span className="w-5 text-center text-sm font-semibold">{item.quantity}</span>
-                <button
-                  onClick={() => updateQty(i, 1)}
-                  className="w-8 h-8 rounded-full border border-stone-200 text-stone-600 font-bold flex items-center justify-center"
-                >
-                  +
-                </button>
+                <button onClick={() => updateQty(i, 1)} aria-label="수량 늘리기" className="w-8 h-8 rounded-full border border-stone-200 text-stone-600 font-bold flex items-center justify-center">+</button>
               </div>
             </div>
           ))}
+          <Link href={menuHref} className="flex items-center justify-center gap-2 py-3.5 border-t border-stone-100 text-sm font-semibold text-stone-600">
+            <span className="text-lg leading-none">＋</span> 메뉴 추가하기
+          </Link>
         </div>
 
-        <div className="rounded-2xl px-4 py-3.5 flex items-start gap-3" style={{ background: "#FEF3E2", border: "1px solid #F3D9AE" }}>
-          <span className="text-xl leading-none mt-0.5">💳</span>
-          <p className="text-sm leading-relaxed font-semibold" style={{ color: "#7A4A12" }}>{ON_SITE_PAYMENT_NOTICE}</p>
-        </div>
+        {checkout && (
+          <>
+            {/* 주문 할인 — 아직 열지 않은 기능은 열린 것처럼 보이지 않게 닫아 둔다 */}
+            <p className="font-black text-lg text-stone-800 mt-3">주문 할인</p>
+            <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5 flex items-center justify-between opacity-60" aria-disabled="true">
+              <span className="text-sm text-stone-600">할인 쿠폰</span>
+              <span className="text-xs text-stone-500">준비 중이에요</span>
+            </div>
 
-        {/* Pickup name */}
-        {!groupCode && <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5">
-          <label className="text-sm font-semibold text-stone-700 mb-2 block">픽업 이름</label>
-          <input
-            type="text"
-            value={pickupName}
-            onChange={e => setPickupName(e.target.value)}
-            placeholder="호명될 이름을 입력해주세요"
-            className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-sm focus:outline-none focus:border-amber-400"
-          />
-        </div>}
+            {/* 요청사항 */}
+            <p className="font-black text-lg text-stone-800 mt-3">제조/픽업 요청사항</p>
+            <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5 flex flex-col gap-2">
+              <select value={notePreset} onChange={e => setNotePreset(e.target.value)} aria-label="요청사항"
+                className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base bg-white" style={{ fontSize: 16 }}>
+                {NOTE_PRESETS.map(p => <option key={p} value={p}>{p}</option>)}
+              </select>
+              {notePreset === CUSTOM_NOTE && (
+                <input value={customNote} maxLength={NOTE_MAX} onChange={e => setCustomNote(e.target.value)} placeholder="예: 시럽은 반만 넣어 주세요"
+                  className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:border-amber-400" style={{ fontSize: 16 }} />
+              )}
+            </div>
 
-        {/* Summary */}
-        <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5 flex flex-col gap-2.5">
-          <div className="flex justify-between text-sm text-stone-600">
-            <span>메뉴 금액</span>
-            <span>{subtotal.toLocaleString()}원</span>
-          </div>
-          <div className="border-t border-stone-100 pt-2.5 flex justify-between font-bold text-stone-800">
-            <span>결제 예정 금액 (매장에서 결제)</span>
-            <span>{finalAmount.toLocaleString()}원</span>
-          </div>
-        </div>
+            {/* 픽업 이름 */}
+            <p className="font-black text-lg text-stone-800 mt-3">픽업 이름</p>
+            <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5">
+              <input type="text" value={pickupName} onChange={e => setPickupName(e.target.value)} maxLength={20} placeholder="호명될 이름을 입력해주세요" aria-label="픽업 이름"
+                className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:border-amber-400" style={{ fontSize: 16 }} />
+            </div>
 
-        {error && (
-          <p className="text-sm text-red-500 bg-red-50 px-4 py-3 rounded-xl">{error}</p>
+            {/* 결제수단 */}
+            <p className="font-black text-lg text-stone-800 mt-3">결제수단</p>
+            <div className="flex flex-col gap-2" role="radiogroup" aria-label="결제수단">
+              {PAYMENT_METHODS.map(m => {
+                const selected = m.enabled && payMethod === m.id;
+                return (
+                  <div key={m.id} role="radio" aria-checked={selected} aria-disabled={!m.enabled}
+                    className="rounded-2xl px-4 py-3.5 flex items-center justify-between"
+                    style={{ background: selected ? "#F5EFE9" : "#fff", border: `1.5px solid ${selected ? "#75594C" : "#E7E5E4"}`, opacity: m.enabled ? 1 : 0.55 }}>
+                    <div>
+                      <p className="text-sm font-bold text-stone-800">{m.label}</p>
+                      <p className="text-xs text-stone-500 mt-0.5">{m.sub}</p>
+                    </div>
+                    {m.enabled ? <span className="text-xs font-bold" style={{ color: "#75594C" }}>{selected ? "선택됨" : ""}</span>
+                      : <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">준비 중</span>}
+                  </div>
+                );
+              })}
+            </div>
+
+            <div className="rounded-2xl px-4 py-3.5 flex items-start gap-3 mt-1" style={{ background: "#FEF3E2", border: "1px solid #F3D9AE" }}>
+              <span className="text-xl leading-none mt-0.5">💳</span>
+              <p className="text-sm leading-relaxed font-semibold" style={{ color: "#7A4A12" }}>{ON_SITE_PAYMENT_NOTICE}</p>
+            </div>
+
+            {/* 결제정보 */}
+            <p className="font-black text-lg text-stone-800 mt-3">결제정보</p>
+            <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5 flex flex-col gap-2.5">
+              <div className="flex justify-between text-sm text-stone-600"><span>주문금액</span><span>{subtotal.toLocaleString()}원</span></div>
+              <div className="flex justify-between text-sm text-stone-600"><span>할인금액</span><span>0원</span></div>
+              <div className="border-t border-stone-100 pt-2.5 flex justify-between font-bold text-stone-800">
+                <span>총 결제금액 (매장에서 결제)</span><span>{finalAmount.toLocaleString()}원</span>
+              </div>
+            </div>
+
+            {/* 확인 */}
+            <label className="flex items-start gap-3 px-1 py-2 mt-1 cursor-pointer">
+              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-1 w-5 h-5 accent-stone-800" />
+              <span className="text-sm text-stone-700 leading-relaxed">
+                매장·메뉴·금액을 확인했으며, <Link href="/privacy#app" className="underline">개인정보 처리</Link> 내용에 동의합니다.
+              </span>
+            </label>
+          </>
         )}
+
+        {error && <p role="alert" className="text-sm text-red-500 bg-red-50 px-4 py-3 rounded-xl">{error}</p>}
       </div>
 
-      {/* Order button */}
-      <div
-        className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] px-4 pt-3 bg-white border-t border-stone-100"
-        style={{ zIndex: 100, paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}
-      >
+      {/* 하단 버튼 */}
+      <div className="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[480px] px-4 pt-3 bg-white border-t border-stone-100"
+        style={{ zIndex: 100, paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }}>
         {groupCode ? (
           <>
-            <button
-              onClick={uploadToGroup}
-              disabled={loading}
-              className="w-full py-4 rounded-2xl font-bold text-base disabled:opacity-60"
-              style={{ background: "#F4C430", color: "#1A0E05" }}
-            >
+            <button onClick={uploadToGroup} disabled={loading} className="w-full py-4 rounded-2xl font-bold text-base disabled:opacity-60" style={{ background: "#F4C430", color: "#1A0E05" }}>
               {loading ? "올리는 중..." : `함께오더에 올리기 · ${finalAmount.toLocaleString()}원`}
             </button>
             <button onClick={() => { setGroupMode(null); setGroupCode(null); }} className="w-full mt-2 text-xs text-stone-500 underline">
@@ -255,16 +297,53 @@ export default function CartPage() {
             </button>
           </>
         ) : (
-        <button
-          onClick={handleOrder}
-          disabled={loading}
-          className="w-full py-4 rounded-2xl text-white font-bold text-base disabled:opacity-60"
-          style={{ background: "#2C1A0E" }}
-        >
-          {loading ? "주문 접수 중..." : `${finalAmount.toLocaleString()}원 주문하기`}
-        </button>
+          <button onClick={() => setShowConfirm(true)} disabled={!canOrder} className="w-full py-4 rounded-2xl text-white font-bold text-base disabled:opacity-40 flex items-center justify-center gap-2"
+            style={{ background: "#75594C" }}>
+            <span className="text-xs font-bold px-2 py-0.5 rounded bg-white" style={{ color: "#B42318" }}>픽업</span>
+            {finalAmount.toLocaleString()}원 주문하기
+          </button>
         )}
       </div>
+
+      {/* 주문 정보 확인 */}
+      {showConfirm && (
+        <div role="dialog" aria-label="주문 정보 확인" className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 200, background: "rgba(0,0,0,0.5)" }} onClick={() => !loading && setShowConfirm(false)}>
+          <div className="w-full max-w-[480px] bg-white rounded-t-3xl px-5 pt-6" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)", maxHeight: "88vh", overflowY: "auto" }} onClick={e => e.stopPropagation()}>
+            <p className="font-black text-xl text-stone-900">주문 정보를 확인해 주세요!</p>
+            <div className="mt-4 rounded-2xl p-4" style={{ background: "#FAF8F5" }}>
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-bold" style={{ color: "#75594C" }}>{store?.name ?? "지브릭커피"}</p>
+                <span className="text-xs font-bold px-2 py-0.5 rounded" style={{ background: "#FDE8E8", color: "#B42318" }}>픽업</span>
+              </div>
+              <ul className="mt-3 flex flex-col gap-3">
+                {cart.items.map((item, i) => (
+                  <li key={i}>
+                    <p className="font-bold text-stone-800">{item.menuName} <span className="text-xs font-normal text-stone-500">{item.quantity}개</span></p>
+                    {item.options.map(o => <p key={o.menuOptionId} className="text-xs text-stone-500">{o.optionName}</p>)}
+                  </li>
+                ))}
+              </ul>
+              {buildOrderNote(notePreset, customNote) && <p className="text-xs text-stone-600 mt-3">요청사항: {buildOrderNote(notePreset, customNote)}</p>}
+              {pickupName.trim() && <p className="text-xs text-stone-600 mt-1">픽업 이름: {pickupName.trim()}</p>}
+              <div className="border-t border-stone-200 mt-3 pt-3 text-sm flex flex-col gap-1.5">
+                <div className="flex justify-between text-stone-600"><span>주문금액</span><span>{subtotal.toLocaleString()}원</span></div>
+                <div className="flex justify-between text-stone-600"><span>할인금액</span><span>0원</span></div>
+                <div className="flex justify-between font-black text-stone-900 text-base pt-1"><span>총 결제금액</span><span>{finalAmount.toLocaleString()}원</span></div>
+              </div>
+            </div>
+            <div className="mt-3 rounded-xl px-4 py-3 text-sm font-semibold leading-relaxed" style={{ background: "#FEF3E2", color: "#7A4A12" }}>
+              매장명과 주문 내역을 확인해 주세요.<br />{ON_SITE_PAYMENT_NOTICE}
+            </div>
+            {error && <p role="alert" className="text-sm text-red-500 mt-3">{error}</p>}
+            <div className="flex gap-2 mt-4">
+              <button onClick={() => setShowConfirm(false)} disabled={loading} className="flex-1 py-4 rounded-2xl font-bold" style={{ background: "#F5EFE9", color: "#75594C" }}>닫기</button>
+              <button onClick={handleOrder} disabled={loading} className="flex-1 py-4 rounded-2xl font-bold text-white disabled:opacity-60" style={{ background: "#75594C" }}>
+                {loading ? "접수 중..." : "주문하기"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </main>
   );
 }
