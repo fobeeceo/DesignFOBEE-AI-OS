@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 컵 홀더 QR — 모바일오더·창업문의 (2026-11-30, 대표 요청)
+- 인쇄물에는 짧은 고정 주소만 찍는다: `/qr/order` → 고객 앱(`/gbrick`), `/qr/startup` → 가맹 페이지 무료 가맹상담 신청 칸(`/franchise?utm_source=cup_holder…#consult`). 일시 이동(307)이라 **인쇄 후에도 연결 대상을 `lib/qrLinks.ts` 한 곳에서 바꿀 수 있다**(홀더를 다시 인쇄하지 않아도 됨).
+- 창업 문의로 들어와 상담을 남기면 유입 채널 `cup_holder` 가 상담 태그로 남는다(기존 attribution 규칙). 스캔 수는 Vercel 요청 기록의 `/qr/*` 로 센다.
+- 인쇄용 파일(저장소 밖): QR SVG·PNG 2종, 인쇄 규격 PDF. 두 QR 모두 디코딩 검증(축소·흐림 시험 포함).
+
 ### 홈페이지 접속 장애 제보 점검 + 오류 보호 장치 (2026-11-30)
 - 제보: iPhone Safari 에서 www.fobee.co.kr 이 흰 화면. **점검 시점에는 재현되지 않음**(PC·아이폰 크기 Chromium, WebKit 엔진, 30회 반복 요청 모두 정상, Vercel 배포 READY, 도메인·SSL 정상, 운영 로그 오류 0).
 - 약점 발견: 사이트에 `error.tsx`·`global-error.tsx` 가 없어 자바스크립트 오류 한 번에 안내 없이 빈 화면이 될 수 있었다 → `app/error.tsx`, `app/global-error.tsx` 추가(외부 CSS 에 기대지 않는 안내 + 다시 시도·홈으로). 임시 오류 페이지로 동작 확인 후 임시 파일 삭제.
