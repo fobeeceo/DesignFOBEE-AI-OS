@@ -2,6 +2,8 @@
  * GBRICK Coffee AI 검색 실측 스크립트
  * - 실행: tsx scripts/measure-gbrick.ts (프로젝트 루트에서)
  * - API 키: process.env.GEMINI_API_KEY (반드시 .env.local 로드 후 실행)
+ * - 클라우드 세션(GBRICK APP 환경): 키는 네트워크 시크릿(x-goog-api-key)으로 프록시가 넣는다.
+ *   GEMINI_API_KEY=아무값 NODE_USE_ENV_PROXY=1 로 실행 — Node fetch는 이 값 없이는 프록시를 거치지 않아 401/400이 난다.
  * - 결과: data/ai-search/gbrick/ 에 저장
  *
  * §0-2 원칙 준수:
