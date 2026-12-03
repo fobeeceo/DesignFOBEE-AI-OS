@@ -140,6 +140,9 @@ describe('제안서', () => {
   it('가격은 대표 결정으로 비워 두고, 효과를 보장하지 않으며, 우리 사례는 실측 그대로', () => {
     const md = buildProposal(buildReport(input(GOOD_HTML)));
     expect(md).toContain('[대표 결정 필요]');
+    expect(md).toContain('| 진단 (이 문서) | **무료** |');
+    expect(md).toMatch(/재측정·월 관리 \| 유료/);
+    expect(md).toContain('| 1. 기술 정비 |');
     expect(md).toContain('보장하지 않습니다');
     expect(md).toContain('대표 확인 후 발송');
     expect(md).toContain(`${GBRICK_CASE.before.rate}%`);

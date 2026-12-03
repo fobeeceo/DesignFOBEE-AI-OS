@@ -1,10 +1,10 @@
-import { FOUNDED_YEAR, yearsSince } from "@/lib/company/profile";
+import { COMPANY, FOUNDED_YEAR, yearsSince } from "@/lib/company/profile";
 
 const YEAR = new Date().getFullYear();
 
 /**
  * 회사 정보 / 사업자 정보 / SNS 링크.
- * 실제 사업자 정보는 배포 전 확정된 값으로 교체 필요.
+ * 사업자등록번호는 COMPANY(lib/company/profile.ts)에서 가져온다.
  */
 export function Footer() {
   return (
@@ -24,6 +24,7 @@ export function Footer() {
             <p>주식회사 디자인포비</p>
             <p>대표이사 이대성</p>
             <p>설립 2000.10.27</p>
+            <p>사업자등록번호 {COMPANY.businessNumber}</p>
             <p>
               전화{" "}
               <a href="tel:0225171474" className="hover:text-accent">

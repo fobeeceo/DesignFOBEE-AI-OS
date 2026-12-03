@@ -6,6 +6,8 @@ export const COMPANY = {
   name: "주식회사 디자인포비",
   ceo: "이대성",
   founded: "2000.10.27",
+  /** 사업자등록번호 — 대표 제공 2026-12-03 */
+  businessNumber: "220-81-99805",
   phone: "02-517-1474",
   email: "ceo@fobee.co.kr",
   /** 출처: 대표 제공 fobee-space-consult.html 푸터 (2026-08-10). */
