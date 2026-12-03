@@ -191,5 +191,6 @@ export const HQ_MENU = [
   { key: "content", label: "콘텐츠센터", icon: "🎬" },
   { key: "staff", label: "AI 직원", icon: "🤖" },
   { key: "ai-search", label: "AI 검색 진단", icon: "🔍" },
+  { key: "geo-audit", label: "고객 AI 진단", icon: "🩺" },
   { key: "settings", label: "설정", icon: "⚙️" },
 ] as const;
