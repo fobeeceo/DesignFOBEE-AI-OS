@@ -17,6 +17,7 @@ import { join } from 'path';
 // ── 프로젝트 모듈 임포트 ─────────────────────────────────────────────────
 import { QUESTIONS } from '../lib/ai-search/questions';
 import { detectMention } from '../lib/ai-search/analyst/mentionDetector';
+import { sourceDomainOf, summarizeCitations } from '../lib/ai-search/citations';
 
 // ── 상수 ─────────────────────────────────────────────────────────────────
 const MODEL = 'gemini-3.8-flash';
@@ -40,6 +41,8 @@ interface RawResult {
   answerFull: string;        // 원본 응답 전문
   answerSummary: string;     // 앞 200자
   sourceUrls: string[];
+  /** 인용 출처 도메인 (Gemini는 sourceUrls가 리다이렉트 주소라 web.title에서 얻는다) */
+  sourceDomains: string[];
   evidence?: string;
   failureReason?: string;
   measuredAt: string;
@@ -94,7 +97,7 @@ function sanitizeError(msg: string): string {
 async function callGeminiSearch(
   question: string,
   apiKey: string,
-): Promise<{ answerText: string; sourceUrls: string[]; retryCount: number }> {
+): Promise<{ answerText: string; sourceUrls: string[]; sourceDomains: string[]; retryCount: number }> {
   const ai = new GoogleGenAI({ apiKey });
   let lastError: Error | null = null;
   let retryCount = 0;
@@ -124,14 +127,18 @@ async function callGeminiSearch(
           .candidates?.[0]?.content?.parts?.find((p) => p.text)?.text?.trim() ?? '';
 
       const chunks =
-        (res as { candidates?: Array<{ groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string } }> } }> })
+        (res as { candidates?: Array<{ groundingMetadata?: { groundingChunks?: Array<{ web?: { uri?: string; title?: string } }> } }> })
           .candidates?.[0]?.groundingMetadata?.groundingChunks ?? [];
 
       const sourceUrls = chunks
         .map((c) => c.web?.uri)
         .filter((u): u is string => Boolean(u));
 
-      return { answerText, sourceUrls, retryCount };
+      const sourceDomains = chunks
+        .map((c) => sourceDomainOf(c.web?.uri, c.web?.title))
+        .filter((d): d is string => Boolean(d));
+
+      return { answerText, sourceUrls, sourceDomains, retryCount };
     } catch (err) {
       clearTimeout(timeoutId);
       lastError = err instanceof Error ? err : new Error(String(err));
@@ -153,7 +160,7 @@ async function measureOne(
   const startMs = Date.now();
 
   try {
-    const { answerText, sourceUrls, retryCount } = await callGeminiSearch(q.questionText, apiKey);
+    const { answerText, sourceUrls, sourceDomains, retryCount } = await callGeminiSearch(q.questionText, apiKey);
     const responseTimeMs = Date.now() - startMs;
 
     if (!answerText) {
@@ -170,6 +177,7 @@ async function measureOne(
         answerFull: '',
         answerSummary: '',
         sourceUrls,
+        sourceDomains,
         failureReason: 'API가 빈 응답을 반환했습니다.',
         measuredAt,
         responseTimeMs,
@@ -192,6 +200,7 @@ async function measureOne(
       answerFull: answerText,
       answerSummary: answerText.length > 200 ? answerText.slice(0, 200) + '…' : answerText,
       sourceUrls,
+      sourceDomains,
       evidence: detection.evidence,
       failureReason: detection.failureReason,
       measuredAt,
@@ -214,6 +223,7 @@ async function measureOne(
       answerFull: '',
       answerSummary: '',
       sourceUrls: [],
+      sourceDomains: [],
       failureReason: `API 호출 실패: ${sanitizeError(raw)}`,
       measuredAt,
       responseTimeMs,
@@ -255,6 +265,21 @@ function buildReport(meta: RunMeta, results: RawResult[]): string {
   lines.push(`| 일반검색 언급률 | ${meta.generalMentionRate !== null ? meta.generalMentionRate + '%' : 'null'} |`);
   lines.push(`| 브랜드직접 언급률 | ${meta.brandMentionRate !== null ? meta.brandMentionRate + '%' : 'null'} |`);
   lines.push(``);
+  // 인용 출처 — 어느 채널을 고쳐야 AI 답변이 바뀌는지 (실패 문항 제외)
+  const citations = summarizeCitations(results.filter((r) => r.mentionStatus !== 'FAILED'));
+  lines.push(`## 인용 출처 (AI가 참고한 사이트)`);
+  lines.push(``);
+  if (citations.answersWithCitations === 0) {
+    lines.push(`출처 도메인을 확인한 답변이 없습니다.`);
+  } else {
+    lines.push(`- 출처가 있는 답변: ${citations.answersWithCitations}개 / 자사 사이트 인용 답변: ${citations.answersCitingOwned}개`);
+    lines.push(`- 분류별 인용: 자사 ${citations.byCategory.OWNED} · 네이버 ${citations.byCategory.NAVER} · 소셜 ${citations.byCategory.SOCIAL} · 기타 ${citations.byCategory.OTHER}`);
+    lines.push(``);
+    lines.push(`| 도메인 | 인용 답변 수 | 분류 |`);
+    lines.push(`|---|---|---|`);
+    for (const d of citations.topDomains) lines.push(`| ${d.domain} | ${d.count} | ${d.category} |`);
+  }
+  lines.push(``);
   lines.push(`## 질문별 결과`);
   lines.push(``);
 
@@ -284,6 +309,11 @@ function buildReport(meta: RunMeta, results: RawResult[]): string {
       lines.push(``);
       lines.push(`**응답 요약** (200자):`);
       lines.push(`> ${r.answerSummary.replace(/\n/g, ' ')}`);
+    }
+
+    if (r.sourceDomains.length > 0) {
+      lines.push(``);
+      lines.push(`**출처 도메인**: ${[...new Set(r.sourceDomains)].join(', ')}`);
     }
 
     if (r.sourceUrls.length > 0) {
@@ -457,6 +487,7 @@ async function main() {
       mentionStatus: r.mentionStatus,
       evidence: r.evidence ?? null,
       sourceUrls: r.sourceUrls,
+      sourceDomains: r.sourceDomains,
       sourceCount: r.sourceUrls.length,
     })),
   });

@@ -29,6 +29,8 @@ export interface AnalystQuestionResult {
   mentionStatus: AnalystMentionStatus;
   answerSummary: string;
   sourceUrls: string[];
+  /** 인용 출처 도메인 (lib/ai-search/citations.ts). 이 필드 도입 전 결과에는 없다 */
+  sourceDomains?: string[];
   evidence?: string;
   failureReason?: string;
   measuredAt: string;

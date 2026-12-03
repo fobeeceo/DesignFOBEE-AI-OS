@@ -1,5 +1,6 @@
 import { GoogleGenAI } from '@google/genai';
 import { detectMention } from './mentionDetector';
+import { sourceDomainOf } from '../citations';
 import type { AnalystQuestionResult } from './types';
 import type { AiSearchQuestion } from '../types';
 
@@ -14,6 +15,7 @@ const MAX_RETRIES = 1;
 interface RawGeminiResult {
   answerText: string;
   sourceUrls: string[];
+  sourceDomains: string[];
 }
 
 /**
@@ -68,7 +70,11 @@ async function queryGeminiWithSearch(
     .map((c) => c.web?.uri)
     .filter((u): u is string => Boolean(u));
 
-  return { answerText, sourceUrls };
+  const sourceDomains = chunks
+    .map((c) => sourceDomainOf(c.web?.uri, c.web?.title))
+    .filter((d): d is string => Boolean(d));
+
+  return { answerText, sourceUrls, sourceDomains };
 }
 
 /**
@@ -108,7 +114,7 @@ export async function runGeminiQuestion(
   const measuredAt = new Date().toISOString();
 
   try {
-    const { answerText, sourceUrls } = await queryWithRetry(
+    const { answerText, sourceUrls, sourceDomains } = await queryWithRetry(
       question.questionText,
       apiKey,
     );
@@ -122,6 +128,7 @@ export async function runGeminiQuestion(
         mentionStatus: 'FAILED',
         answerSummary: '',
         sourceUrls,
+        sourceDomains,
         failureReason: 'API가 빈 응답을 반환했습니다.',
         measuredAt,
       };
@@ -137,6 +144,7 @@ export async function runGeminiQuestion(
       mentionStatus: detection.status,
       answerSummary: summarize(answerText),
       sourceUrls,
+      sourceDomains,
       evidence: detection.evidence,
       failureReason: detection.failureReason,
       measuredAt,

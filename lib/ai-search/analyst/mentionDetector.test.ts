@@ -36,6 +36,19 @@ describe('detectMention', () => {
     expect(result.status).toBe('MENTIONED');
   });
 
+  it('하이픈 변형 언급 감지 (G-BRICK COFFEE, 2026-10-24 Q06 실측 표기)', () => {
+    expect(detectMention('은평에는 G-BRICK COFFEE가 있습니다.').status).toBe('MENTIONED');
+  });
+
+  it('붙여 쓴 변형 언급 감지 (GBRICKCOFFEE)', () => {
+    expect(detectMention('#GBRICKCOFFEE 은평뉴타운').status).toBe('MENTIONED');
+  });
+
+  it('브랜드명만 비슷한 단어는 언급이 아니다', () => {
+    expect(detectMention('붉은 벽돌(brick) 건물의 커피숍이 있습니다.').status).toBe('NOT_MENTIONED');
+    expect(detectMention('지브릭이라는 단어만 있는 문장').status).toBe('NOT_MENTIONED');
+  });
+
   it('브랜드 언급 없음', () => {
     const result = detectMention('은평구에는 다양한 카페가 있습니다. 커피빈, 스타벅스 등이 있습니다.');
     expect(result.status).toBe('NOT_MENTIONED');
@@ -67,6 +80,10 @@ describe('findFirstMentionIndex', () => {
     const idx = findFirstMentionIndex('안녕하세요. 지브릭커피 추천합니다.');
     expect(idx).not.toBeNull();
     expect(idx).toBeGreaterThan(0);
+  });
+
+  it('여러 표기 중 가장 앞의 언급 위치를 반환', () => {
+    expect(findFirstMentionIndex('ab 지브릭 커피 ... GBRICK Coffee')).toBe(4);
   });
 
   it('언급 없으면 null', () => {
