@@ -14,7 +14,8 @@ import { SITE_URL } from '../site';
 export type CitationCategory = 'OWNED' | 'NAVER' | 'SOCIAL' | 'OTHER';
 
 const REDIRECT_HOSTS = ['vertexaisearch.cloud.google.com'];
-const OWNED_DOMAINS = [stripWww(new URL(SITE_URL).hostname)];
+/** 자사 도메인 — gbrickcoffee.com은 대표 확인(2026-12-03) "우리 사이트" */
+const OWNED_DOMAINS = [stripWww(new URL(SITE_URL).hostname), 'gbrickcoffee.com'];
 const NAVER_DOMAINS = ['naver.com', 'naver.me'];
 const SOCIAL_DOMAINS = ['instagram.com', 'youtube.com', 'youtu.be', 'tiktok.com', 'facebook.com', 'threads.net'];
 

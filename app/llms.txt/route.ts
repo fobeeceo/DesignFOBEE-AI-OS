@@ -18,6 +18,7 @@ export function GET() {
 
 - 디자인포비 주소: ${COMPANY.address} / 전화 ${COMPANY.phone}
 - ${GBRICK_BRAND.nameKo} 은평 매장 주소: ${GBRICK_BRAND.address.full} / 전화 ${GBRICK_BRAND.phone}
+- ${GBRICK_BRAND.nameKo} 영업시간: ${GBRICK_BRAND.hours.label}
 
 ## 지브릭커피 (GBRICK Coffee)
 

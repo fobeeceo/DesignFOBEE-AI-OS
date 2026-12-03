@@ -61,13 +61,20 @@ describe("GBRICK_BRAND (대표 확인 2026-10-26, 2026-11-04 갱신)", () => {
     expect(GBRICK_BRAND.phone).toBe("02-517-1474");
   });
 
+  it("영업시간은 매일 09:00~21:00, 연중무휴다 (대표 확인 2026-12-03)", () => {
+    expect(GBRICK_BRAND.hours.opens).toBe("09:00");
+    expect(GBRICK_BRAND.hours.closes).toBe("21:00");
+    expect(GBRICK_BRAND.hours.label).toContain("연중무휴");
+    expect([...GBRICK_BRAND.unconfirmed]).not.toContain("영업시간");
+  });
+
   it("대표가 확인하지 않은 항목은 값을 채우지 않고 목록으로만 둔다", () => {
     const keys = Object.keys(GBRICK_BRAND);
-    for (const forbidden of ["hours", "price", "parking", "walkMinutes"]) {
+    for (const forbidden of ["parking", "walkMinutes"]) {
       expect(keys).not.toContain(forbidden);
     }
     expect([...GBRICK_BRAND.unconfirmed]).toEqual(
-      expect.arrayContaining(["영업시간", "가격", "주차 조건", "한옥마을까지 도보 시간"]),
+      expect.arrayContaining(["주차 조건", "한옥마을까지 도보 시간"]),
     );
     expect([...GBRICK_BRAND.unconfirmed]).not.toContain("전화번호");
   });

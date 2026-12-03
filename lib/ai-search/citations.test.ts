@@ -22,6 +22,7 @@ describe('sourceDomainOf', () => {
 describe('categorizeDomain', () => {
   it('자사·네이버·소셜·기타를 구분한다', () => {
     expect(categorizeDomain('fobee.co.kr')).toBe('OWNED');
+    expect(categorizeDomain('gbrickcoffee.com')).toBe('OWNED');
     expect(categorizeDomain('m.place.naver.com')).toBe('NAVER');
     expect(categorizeDomain('instagram.com')).toBe('SOCIAL');
     expect(categorizeDomain('notfobee.co.kr')).toBe('OTHER');

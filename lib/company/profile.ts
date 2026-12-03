@@ -23,7 +23,7 @@ export const GBRICK_FOUNDED_YEAR = 2013;
  * 지브릭커피 / GBRICK Coffee 기준 정보 — 대표 확인 2026-10-26 (CEO 추가 결정).
  * AI 검색 개선 콘텐츠(docs/ai-search-business/drafts/gbrick/)는 이 값만 근거로 쓴다.
  *
- * ⚠️ 여기에 없는 항목(영업시간·전화번호·가격·주차 조건·한옥마을까지 도보 시간)은
+ * ⚠️ 여기에 없는 항목(주차 조건·한옥마을까지 도보 시간)은
  *    대표가 확인하지 않았다. 임의로 채우지 않는다(§0-2 원칙 2). 확인되면 이 객체에 추가한다.
  * ⚠️ 팥빙수는 고정된 영업 보장 기간이 아니다. 기온과 매장 상황에 따라 달라질 수 있다.
  */
@@ -92,6 +92,12 @@ export const GBRICK_BRAND = {
     note: "고정된 영업 보장 기간이 아니며, 실제 운영은 기온과 매장 상황에 따라 달라질 수 있습니다.",
   },
   phone: "02-517-1474",
+  /** 영업시간 (대표 확인 2026-12-03): 모든 요일 동일, 연중무휴. */
+  hours: {
+    opens: "09:00",
+    closes: "21:00",
+    label: "매일 09:00~21:00 (연중무휴)",
+  },
   social: {
     instagram: "https://www.instagram.com/gbrickcoffee_seoul/",
     youtube: "https://www.youtube.com/channel/UCHi63A9cGVGGuEgOJASGZkw",
@@ -99,7 +105,7 @@ export const GBRICK_BRAND = {
   },
   confirmedBy: "대표 확인 2026-10-26",
   /** 대표가 아직 확인하지 않은 항목 — 값을 넣지 않는다. */
-  unconfirmed: ["영업시간", "가격", "주차 조건", "한옥마을까지 도보 시간"],
+  unconfirmed: ["주차 조건", "한옥마을까지 도보 시간"],
 } as const;
 
 /**

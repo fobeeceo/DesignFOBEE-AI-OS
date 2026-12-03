@@ -18,7 +18,8 @@ import { Footer } from "@/components/layout/Footer";
  *   /gbrick     → 방문 고객 대상 카페 정보 + AI 검색 소스
  *
  * 데이터 출처: lib/company/profile.ts GBRICK_BRAND (대표 확인 2026-10-26, 2026-11-04·11-17 갱신)
- * 미확인 항목(영업시간·주차 조건·한옥마을 도보 시간)은 §0-2 원칙 2에 따라 쓰지 않는다.
+ * 미확인 항목(주차 조건·한옥마을 도보 시간)은 §0-2 원칙 2에 따라 쓰지 않는다.
+ * 영업시간은 대표 확인(2026-12-03) 후 추가 — AI가 추측해 답하던 시간을 공식값으로 대체한다.
  */
 
 const won = (n: number) => `₩${n.toLocaleString("ko-KR")}`;
@@ -26,6 +27,10 @@ const DAILY_BAKED = GBRICK_BRAND.bakery.filter((b) => "dailyBaked" in b && b.dai
 
 // 화면 FAQ와 FAQPage JSON-LD가 같은 문장을 쓰도록 한 곳에 둔다 (대표 확인 2026-11-17).
 const OFFER_FAQ = [
+  {
+    q: "지브릭커피 영업시간이 어떻게 되나요?",
+    a: `${GBRICK_BRAND.hours.label}입니다. 모든 요일 같은 시간에 문을 엽니다. 전화: ${GBRICK_BRAND.phone}`,
+  },
   {
     q: "지브릭커피에 베이글이나 디저트가 있나요?",
     a: `네. 베이커리·디저트 메뉴와 가격은 다음과 같습니다: ${GBRICK_BRAND.bakery.map((b) => `${b.name} ${won(b.price)}`).join(", ")}.`,
@@ -57,6 +62,12 @@ const gbrickJsonLd = {
         "서울 은평구 스페셜티 커피 전문점. 공간과 커피를 결합한 브랜드. 스페셜티·예가체프 아메리카노, 수제 자몽 에이드, 무알콜 뱅쇼, 수제 팥빙수, 베이글·스콘 등 베이커리. 단체 주문·배달 가능.",
       url: `${SITE_URL}/gbrick/info`,
       telephone: GBRICK_BRAND.phone,
+      openingHoursSpecification: {
+        "@type": "OpeningHoursSpecification",
+        dayOfWeek: ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"],
+        opens: GBRICK_BRAND.hours.opens,
+        closes: GBRICK_BRAND.hours.closes,
+      },
       address: {
         "@type": "PostalAddress",
         streetAddress: "연서로48길 12, 제각말푸르지오 5단지 상가 101호",
@@ -302,7 +313,7 @@ const gbrickJsonLd = {
 export const metadata: Metadata = {
   title: "지브릭커피 (GBRICK Coffee) — 은평뉴타운 스페셜티 커피",
   description:
-    "서울 은평구 연서로48길 12. 스페셜티·예가체프 아메리카노, 수제 자몽 에이드, 무알콜 뱅쇼, 수제 팥빙수. 공간과 커피를 결합한 카페. 전화 02-517-1474.",
+    `서울 은평구 연서로48길 12. ${GBRICK_BRAND.hours.label}. 스페셜티·예가체프 아메리카노, 수제 자몽 에이드, 무알콜 뱅쇼, 수제 팥빙수. 공간과 커피를 결합한 카페. 전화 02-517-1474.`,
   keywords: [
     "지브릭커피", "GBRICK Coffee", "은평 카페", "은평뉴타운 카페", "은평구 카페",
     "진관동 카페", "은평 한옥마을 카페", "스페셜티 커피 은평", "팥빙수 카페 은평",
@@ -422,6 +433,7 @@ export default function GBrickPage() {
             </p>
             <address className="mt-6 not-italic text-[15px] text-stone-400">
               <p>{GBRICK_BRAND.address.full}</p>
+              <p>영업시간: {GBRICK_BRAND.hours.label}</p>
               <p>
                 전화:{" "}
                 <a href={`tel:${GBRICK_BRAND.phone}`} className="text-amber-400 hover:underline">
@@ -609,6 +621,7 @@ export default function GBrickPage() {
                 <address className="mt-2 not-italic text-[15px] leading-relaxed text-muted-foreground">
                   <p>{GBRICK_BRAND.address.road}</p>
                   <p>{GBRICK_BRAND.address.detail}</p>
+                  <p className="mt-1">영업시간: {GBRICK_BRAND.hours.label}</p>
                   <p className="mt-1">
                     전화:{" "}
                     <a href={`tel:${GBRICK_BRAND.phone}`} className="text-accent hover:underline">
