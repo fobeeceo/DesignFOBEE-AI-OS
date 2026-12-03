@@ -101,6 +101,7 @@ export const GBRICK_BRAND = {
   social: {
     instagram: "https://www.instagram.com/gbrickcoffee_seoul/",
     youtube: "https://www.youtube.com/channel/UCHi63A9cGVGGuEgOJASGZkw",
+    /** "seou"는 오타가 아니라 실제 계정명이다 (대표 확인 2026-12-03). 임의로 "seoul"로 고치지 않는다. */
     tiktok: "https://www.tiktok.com/@gbrick.coffee.seou",
   },
   confirmedBy: "대표 확인 2026-10-26",
