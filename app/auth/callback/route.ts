@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { deriveProvider } from "@/lib/auth/deriveProvider";
 import { upsertProfile } from "@/services/profileService";
+import { safeNextPath } from "@/lib/auth/safeNextPath";
 
 /**
  * Google/Kakao 소셜 로그인 콜백 (Supabase 표준 OAuth 코드 교환).
@@ -28,5 +29,5 @@ export async function GET(req: NextRequest) {
     }
   }
 
-  return NextResponse.redirect(new URL("/", req.url));
+  return NextResponse.redirect(new URL(safeNextPath(req.nextUrl.searchParams.get("next")), req.url));
 }

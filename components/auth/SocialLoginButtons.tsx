@@ -2,8 +2,13 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
+import { SITE_URL } from "@/lib/site";
+import { safeNextPath } from "@/lib/auth/safeNextPath";
 
-const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+/** 로그인 화면 주소의 ?redirect= (예: /hq) — 로그인 후 그 화면으로 돌아간다 */
+function nextPath(): string {
+  return safeNextPath(new URLSearchParams(window.location.search).get("redirect"));
+}
 
 /**
  * Apple / Google / Kakao / Naver 소셜 로그인 버튼.
@@ -20,12 +25,14 @@ export function SocialLoginButtons() {
   async function loginWith(provider: "apple" | "google" | "kakao") {
     await supabase.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: `${SITE_URL}/auth/callback` },
+      // SITE_URL은 lib/site.ts 단일 기준(기본값 운영 도메인). 예전엔 이 파일만 localhost를 기본값으로 써서
+      // 운영에서 로그인 후 localhost로 돌아가는 사고가 났다 (2026-12-05).
+      options: { redirectTo: `${SITE_URL}/auth/callback?next=${encodeURIComponent(nextPath())}` },
     });
   }
 
   function loginWithNaver() {
-    window.location.href = "/api/auth/naver";
+    window.location.href = `/api/auth/naver?next=${encodeURIComponent(nextPath())}`;
   }
 
   return (

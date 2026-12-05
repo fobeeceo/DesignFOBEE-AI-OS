@@ -4,6 +4,11 @@
 
 ## [Unreleased]
 
+### 소셜 로그인 후 "페이지를 찾을 수 없음" 수정 (2026-12-05, 대표 제보)
+- 원인: Apple·Google·카카오 버튼만 `NEXT_PUBLIC_SITE_URL` 미설정 시 기본값을 `http://localhost:3000`으로 써서, 운영에서 로그인 후 localhost로 돌아갔다. 사이트 주소 기준(`lib/site.ts` SITE_URL)을 쓰도록 통일.
+- 로그인 후 원래 가려던 화면(`?redirect=/hq`)으로 돌아간다 — 이메일·Apple·Google·카카오·네이버 모두. 외부 주소로 보내는 공격을 막기 위해 사이트 안 경로만 허용(`lib/auth/safeNextPath.ts`).
+- 같은 날: 관리자 로그인용 Supabase 프로젝트(Design FOBEE AI)가 무료 요금제 자동 일시정지 상태였음 → 대표가 재개.
+
 ### 고객 AI 검색 진단 → 제안서 서비스 (2026-12-03, 대표 요청)
 - 다른 사업자(병원 우선, 카페)의 사이트 주소를 넣으면 **AI 검색 준비도 100점 점수 · 고칠 목록 · 제안서 초안**을 만든다. 화면 `/hq/geo-audit`(HQ 메뉴 "고객 AI 진단"), API `POST /api/hq/geo-audit`(관리자 전용), CLI `scripts/geo-audit.ts`. AI API 비용 0원.
 - 점검 5범주 26항목: AI 접근성(robots.txt AI 크롤러 10종·JS 없이 보이는 본문 등) · 구조화 데이터(업종 스키마) · 핵심 정보(주소·전화·시간·진료과목/메뉴) · 답변형 콘텐츠(FAQ) · 신뢰·법규.

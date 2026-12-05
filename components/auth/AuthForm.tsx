@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
+import { safeNextPath } from "@/lib/auth/safeNextPath";
 
 type Mode = "login" | "signup";
 
@@ -81,7 +82,8 @@ export function AuthForm({ mode }: AuthFormProps) {
 
         if (signInError) throw signInError;
 
-        router.push("/");
+        // 로그인 화면 주소의 ?redirect= (예: /hq)로 돌아간다
+        router.push(safeNextPath(new URLSearchParams(window.location.search).get("redirect")));
         router.refresh();
       }
     } catch (err) {

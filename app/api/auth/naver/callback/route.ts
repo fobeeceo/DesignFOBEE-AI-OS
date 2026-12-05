@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { upsertProfile } from "@/services/profileService";
 import { SITE_URL } from "@/lib/site";
+import { safeNextPath } from "@/lib/auth/safeNextPath";
 
 
 /**
@@ -88,8 +89,10 @@ export async function GET(req: NextRequest) {
       provider: "NAVER",
     });
 
-    const response = NextResponse.redirect(new URL("/", req.url));
+    const next = safeNextPath(req.cookies.get("naver_oauth_next")?.value);
+    const response = NextResponse.redirect(new URL(next, req.url));
     response.cookies.delete("naver_oauth_state");
+    response.cookies.delete("naver_oauth_next");
     return response;
   } catch (error) {
     console.error("[GET /api/auth/naver/callback]", error);
