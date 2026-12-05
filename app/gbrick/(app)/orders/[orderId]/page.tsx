@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import OrderPushButton from "@/components/gbrick/OrderPushButton";
+import TransferPaymentCard from "@/components/gbrick/TransferPaymentCard";
+import type { StorePaymentInfo } from "@/lib/gbrick/storePayments";
 import { ON_SITE_PAYMENT_NOTICE } from "@/lib/gbrick/launch";
 
 type OrderItem = { menuName: string; quantity: number; unitPrice: number; optionName?: string };
@@ -17,6 +19,9 @@ type Order = {
   createdAt: string;
   items: OrderItem[];
   storeId: string;
+  /** 송금 결제 지점이면 계좌·카카오페이 정보, 아니면 null(현장 결제 안내) */
+  payment?: StorePaymentInfo | null;
+  transferReported?: boolean;
 };
 
 const STATUS_INFO: Record<string, { label: string; desc: string; icon: string; color: string }> = {
@@ -163,8 +168,22 @@ export default function OrderDetailPage() {
           </div>
         )}
 
-        {/* 결제 안내 — 앱 결제 연결 전에는 픽업할 때 매장에서 낸다 */}
-        {!["PICKED_UP", "CANCELLED"].includes(order.status) && (
+        {/* 송금 결제 지점: 계좌이체·카카오페이 안내 카드 (정보가 없는 지점은 아래의 현장 결제 안내로 돌아간다) */}
+        {order.payment && !order.id.startsWith("ord_") && !["PICKED_UP", "CANCELLED"].includes(order.status) && (
+          <TransferPaymentCard
+            orderId={order.id}
+            orderNumber={order.orderNumber}
+            amount={order.finalAmount}
+            customerName={order.pickupName}
+            payment={order.payment}
+            reported={!!order.transferReported}
+            accepted={order.status !== "PENDING"}
+            onReported={() => setOrder(o => (o ? { ...o, transferReported: true } : o))}
+          />
+        )}
+
+        {/* 결제 안내 — 송금 정보가 없는 지점은 픽업할 때 매장에서 낸다 */}
+        {!order.payment && !["PICKED_UP", "CANCELLED"].includes(order.status) && (
           <div style={{ background: "#FEF3E2", border: "1px solid #F3D9AE", borderRadius: 12, padding: "12px 16px", marginBottom: 12, color: "#7A4A12", fontSize: 14, fontWeight: 600, lineHeight: 1.5 }}>
             💳 {ON_SITE_PAYMENT_NOTICE}
             <div style={{ fontWeight: 800, fontSize: 15, marginTop: 2 }}>결제 예정 금액 {order.finalAmount.toLocaleString()}원</div>

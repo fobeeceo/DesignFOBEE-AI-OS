@@ -110,7 +110,8 @@ class Ticket {
   cut() { this.bytes.push(LF, LF, LF, GS, 0x56, 0x42, 0x00); return new Uint8Array(this.bytes); }
 }
 
-export function buildKitchenTicket(order: TicketOrder, storeName: string): Uint8Array {
+/** transfer: 송금 결제 지점이면 "현장 결제" 대신 "입금 확인 후 제조"를 찍는다 */
+export function buildKitchenTicket(order: TicketOrder, storeName: string, transfer = false): Uint8Array {
   const ordered = new Date(order.createdAt);
   const when = `${ordered.getMonth() + 1}/${ordered.getDate()} `
     + ordered.toLocaleTimeString("ko-KR", { hour: "2-digit", minute: "2-digit" });
@@ -129,7 +130,7 @@ export function buildKitchenTicket(order: TicketOrder, storeName: string): Uint8
   t.line(RULE);
   if (order.note) t.bold(true).line(`메모: ${order.note}`).bold(false).line(RULE);
   t.line(`수량 ${totalQty}개`).align(2).line(`합계 ${order.finalAmount.toLocaleString("ko-KR")}원`);
-  t.bold(true).line("현장 결제 (카운터에서 받기)").bold(false);
+  t.bold(true).line(transfer ? "송금 결제 - 입금 확인 후 제조" : "현장 결제 (카운터에서 받기)").bold(false);
   return t.cut();
 }
 

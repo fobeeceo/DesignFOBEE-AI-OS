@@ -4,6 +4,7 @@ import { sbOrderRepo, sbMenuRepo, findStoreStrict, getDefaultOptions, countOrder
 import { isLaunchStore, NOT_LAUNCHED_MESSAGE } from "@/lib/gbrick/launch";
 import { isWithinOperatingHours, todayHoursLabel } from "@/lib/gbrick/storeHours";
 import { priceOrderItems, cleanGuestText, type PriceableMenu } from "@/lib/gbrick/orderPricing";
+import { normalizeKrMobile } from "@/lib/gbrick/phone";
 import type { OrderDto } from "@/lib/gbrick/repositories/types";
 
 // 한 매장에 10분 동안 이 수를 넘는 주문이 들어오면 잠시 막는다 (잘못된 반복 요청으로 주방 프린터가 도는 것을 막기 위함)
@@ -23,6 +24,9 @@ export interface SubmitInput {
   items: unknown;
   pickupName?: unknown;
   note?: unknown;
+  /** 연락처(선택) — 주면 개인정보 수집·이용 동의(privacyConsent === true)도 함께 와야 한다 */
+  customerPhone?: unknown;
+  privacyConsent?: unknown;
   /** 로그인한 회원 번호 (확인된 활성 회원만 넘긴다). 없으면 비회원 주문 */
   memberId: string | null;
 }
@@ -32,6 +36,15 @@ export async function submitOrder(input: SubmitInput): Promise<SubmitResult> {
   const { storeId } = input;
   if (typeof storeId !== "string" || !storeId) return fail("매장을 선택해 주세요", 400);
   if (!isLaunchStore(storeId)) return fail(NOT_LAUNCHED_MESSAGE, 403);
+
+  // 연락처는 동의를 받은 경우에만 저장한다 (형식이 틀리면 거절)
+  let guestPhone: string | undefined;
+  if (input.customerPhone !== undefined && input.customerPhone !== null && input.customerPhone !== "") {
+    const phone = normalizeKrMobile(input.customerPhone);
+    if (!phone) return fail("연락처를 확인해 주세요 (예: 010-1234-5678)", 400);
+    if (input.privacyConsent !== true) return fail("개인정보 수집·이용에 동의해 주세요", 400);
+    guestPhone = phone;
+  }
 
   const store = await findStoreStrict(storeId);
   if (!store) return fail("매장을 찾을 수 없습니다", 404);
@@ -55,6 +68,7 @@ export async function submitOrder(input: SubmitInput): Promise<SubmitResult> {
     storeId,
     customerId: input.memberId ?? undefined,
     isGuest: !input.memberId,
+    guestPhone,
     items: priced.items,
     pickupName: cleanGuestText(input.pickupName, 20),
     note: cleanGuestText(input.note, 100),

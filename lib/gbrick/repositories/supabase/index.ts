@@ -506,6 +506,7 @@ export const sbOrderRepo: IOrderRepository = {
       pickupName: input.pickupName ?? null,
       note: input.note ?? null,
       isGuest: input.isGuest ?? false,
+      guestPhone: input.guestPhone ?? null,
       status: "PENDING",
       updatedAt: now,
     }).select().single();
@@ -699,6 +700,43 @@ export async function deleteExpiredGroupRows(): Promise<void> {
   const { error } = await getAdmin().from("gb_idempotency_keys").delete()
     .in("resource", [GROUP_ROOM, GROUP_MEMBER, GROUP_SUBMIT]).lt("expiresAt", new Date().toISOString());
   if (error) throw error;
+}
+
+// ─── 송금 결제: 입금 보고 · 개인정보 파기 ───────────────────────────
+// 손님이 "입금 완료했어요"를 누르면 주문마다 임시 행(gb_idempotency_keys)을 남긴다 — 새 표 없이 푸시 구독·함께오더와 같은 방식.
+// 이 행은 "손님이 눌렀다"는 사실일 뿐, 실제 입금 확인은 사장님이 은행 앱에서 한다. 개인정보는 들어 있지 않다.
+const TRANSFER_RESOURCE = "transfer_report";
+
+export async function saveTransferReport(orderId: string): Promise<void> {
+  const { error } = await getAdmin().from("gb_idempotency_keys").insert({
+    id: nanoid(), key: `tr:${orderId}`, resource: TRANSFER_RESOURCE, expiresAt: new Date(Date.now() + 72 * 3600_000).toISOString(),
+  });
+  if (error && (error as { code?: string }).code !== "23505") throw error; // 이미 눌렀으면 그대로 성공
+}
+
+/** 이 주문들 중 손님이 "입금 완료했어요"를 누른 주문 번호 집합 */
+export async function findTransferReports(orderIds: string[]): Promise<Set<string>> {
+  if (orderIds.length === 0) return new Set();
+  const { data, error } = await getAdmin().from("gb_idempotency_keys").select("key")
+    .eq("resource", TRANSFER_RESOURCE).in("key", orderIds.map(id => `tr:${id}`)).gt("expiresAt", new Date().toISOString());
+  if (error) throw error;
+  return new Set((data ?? []).map((r: { key: string }) => r.key.slice(3)));
+}
+
+/**
+ * 끝난 주문(픽업 완료·취소·환불)의 성함·연락처를 지운다 — 동의 문구의 "주문 처리 완료 후 지체 없이 파기"를 지키는 곳.
+ * 매일 영업일 종료 크론(close-day)에서 부른다. 주문번호·메뉴·금액 기록은 남긴다. 몇 건을 지웠는지 돌려준다.
+ */
+export async function purgeFinishedOrderPersonalInfo(): Promise<number> {
+  const sb = getAdmin();
+  const { data, error } = await sb.from("gb_orders")
+    .update({ pickupName: null, guestPhone: null, guestName: null })
+    .in("status", ["PICKED_UP", "CANCELLED", "REFUNDED"])
+    .or("pickupName.not.is.null,guestPhone.not.is.null,guestName.not.is.null")
+    .select("id");
+  if (error) throw error;
+  await sb.from("gb_idempotency_keys").delete().eq("resource", TRANSFER_RESOURCE).lt("expiresAt", new Date().toISOString());
+  return (data ?? []).length;
 }
 
 // ─── Payment Repository ───────────────────────────────────────

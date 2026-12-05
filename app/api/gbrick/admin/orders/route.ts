@@ -1,7 +1,8 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
 import { GbOrderStatus } from "@prisma/client";
-import { sbOrderRepo } from "@/lib/gbrick/repositories/supabase";
+import { sbOrderRepo, findTransferReports } from "@/lib/gbrick/repositories/supabase";
+import { POS_COOKIE, verifyPosSession } from "@/lib/gbrick/posAuth";
 import { kstDayStartIso } from "@/lib/gbrick/utils/time";
 
 // GET /api/gbrick/admin/orders?storeId=xxx&status=PENDING&today=1
@@ -17,7 +18,15 @@ export async function GET(req: NextRequest) {
 
   try {
     const since = searchParams.get("today") === "1" ? kstDayStartIso() : undefined;
-    const orders = await sbOrderRepo.findByStore(storeId, status, since);
+    const found = await sbOrderRepo.findByStore(storeId, status, since);
+    // 이 주소는 PIN 없이도 열려 있으므로, 손님 연락처는 PIN 쿠키가 있는(사장님 앱) 요청에만 내려 준다
+    const isPos = await verifyPosSession(req.cookies.get(POS_COOKIE)?.value);
+    const reported = await findTransferReports(found.map(o => o.id)).catch(() => new Set<string>());
+    const orders = found.map(o => {
+      const row: Record<string, unknown> = { ...(o as unknown as Record<string, unknown>), transferReported: reported.has(o.id) };
+      if (!isPos) delete row.guestPhone;
+      return row;
+    });
     return NextResponse.json({ orders }, { headers: { "Cache-Control": "no-store" } });
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);

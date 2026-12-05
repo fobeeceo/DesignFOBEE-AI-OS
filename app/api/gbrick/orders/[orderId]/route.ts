@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { sbOrderRepo } from "@/lib/gbrick/repositories/supabase";
+import { sbOrderRepo, findTransferReports } from "@/lib/gbrick/repositories/supabase";
+import { resolveStorePayment } from "@/lib/gbrick/storePayments";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,13 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ ord
     const r = raw as unknown as Record<string, unknown>;
     const rawItems = (r.items as Record<string, unknown>[] | undefined) ?? [];
 
+    // 송금 결제를 쓰는 매장이면 계좌·카카오페이 정보와, 손님이 "입금 완료"를 눌렀는지를 함께 준다 (없으면 null → 현장 결제 안내)
+    const payment = resolveStorePayment(String(r.storeId ?? ""));
+    const transferReported = payment ? (await findTransferReports([String(r.id)]).catch(() => new Set<string>())).has(String(r.id)) : false;
+
     const order = {
+      payment,
+      transferReported,
       id: r.id,
       orderNumber: r.orderNumber,
       storeId: r.storeId,

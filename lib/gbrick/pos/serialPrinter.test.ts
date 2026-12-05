@@ -41,6 +41,12 @@ describe("buildKitchenTicket", () => {
     expect(text).toContain("현장 결제 (카운터에서 받기)");
   });
 
+  it("송금 결제 지점의 주문서는 '현장 결제' 대신 '입금 확인 후 제조'를 찍는다", () => {
+    const out = decode(buildKitchenTicket(order, "송금 매장", true));
+    expect(out).toContain("송금 결제 - 입금 확인 후 제조");
+    expect(out).not.toContain("현장 결제 (카운터에서 받기)");
+  });
+
   it("never lets guest-typed control characters reach the printer as commands", () => {
     // ESC p 0 25 250 = 금전함 열기, GS V 0 = 용지 절단, ESC @ = 초기화 — 손님이 이름·메모에 넣어 보낼 수 있는 것들
     const hostile = buildKitchenTicket({ ...order, pickupName: "a\u001bp\u0000\u0019\u00fab", note: "x\u001dV\u0000y", items: [{ menuName: "m\u001b@z", quantity: 1 }] }, "매장");

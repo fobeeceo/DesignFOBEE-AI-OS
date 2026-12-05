@@ -30,3 +30,14 @@ export const PAYMENT_METHODS: readonly { id: PaymentMethodId; label: string; sub
   { id: "CARD", label: "카드결제", sub: "결제 연동을 준비하고 있어요", enabled: false },
   { id: "SIMPLE", label: "간편결제 (카카오페이·네이버페이)", sub: "결제 연동을 준비하고 있어요", enabled: false },
 ];
+
+/** 송금 결제(계좌이체·카카오페이)를 쓰는 지점의 주문서·확인 시트 안내 — 지점별 계좌는 lib/gbrick/storePayments.ts */
+export const TRANSFER_PAYMENT_NOTICE = "주문하면 송금 안내(계좌·카카오페이)가 나와요. 입금이 확인되면 제조가 시작돼요.";
+
+/** 개인정보 수집·이용 동의 — 주문서 체크 문구와 "내용 보기" 가 같은 값을 쓴다 (lib 한 곳에서만 고친다) */
+export const PRIVACY_CONSENT_LABEL = "[필수] 주문 접수 및 픽업 알림을 위한 성함·연락처 수집·이용에 동의합니다.";
+export const PRIVACY_CONSENT_DETAILS = [
+  { title: "수집 항목", body: "성함, 연락처" },
+  { title: "이용 목적", body: "음료 제조 및 픽업 안내" },
+  { title: "보유 기간", body: "주문 처리 완료 후 지체 없이 파기" },
+] as const;

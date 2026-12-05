@@ -1,6 +1,6 @@
 export const dynamic = "force-dynamic";
 import { NextRequest, NextResponse } from "next/server";
-import { cancelUnfinishedOrdersBefore, deleteExpiredPushSubscriptions, deleteExpiredGroupRows } from "@/lib/gbrick/repositories/supabase";
+import { cancelUnfinishedOrdersBefore, deleteExpiredPushSubscriptions, deleteExpiredGroupRows, purgeFinishedOrderPersonalInfo } from "@/lib/gbrick/repositories/supabase";
 import { kstDayStartIso } from "@/lib/gbrick/utils/time";
 
 // GET /api/gbrick/cron/close-day — 매일 00:05 KST (vercel.json crons)
@@ -16,7 +16,9 @@ export async function GET(req: NextRequest) {
     const cancelled = await cancelUnfinishedOrdersBefore(before, "영업일 종료 자동 취소");
     await deleteExpiredPushSubscriptions().catch(err => console.error("[close-day] push cleanup", err));
     await deleteExpiredGroupRows().catch(err => console.error("[close-day] group cleanup", err));
-    return NextResponse.json({ ok: true, before, cancelled });
+    // 끝난 주문의 성함·연락처 파기 (실패하면 오류로 알려 다음 실행에서 다시 시도되게 한다 — 약속한 보유 기간을 지키는 일)
+    const purged = await purgeFinishedOrderPersonalInfo();
+    return NextResponse.json({ ok: true, before, cancelled, purged });
   } catch (err) {
     console.error("[GET /api/gbrick/cron/close-day]", err);
     return NextResponse.json({ error: err instanceof Error ? err.message : String(err) }, { status: 500 });

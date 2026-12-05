@@ -34,7 +34,7 @@ export async function POST(req: NextRequest) {
     const cookieMemberId = await verifyMemberSession(req.cookies.get(MEMBER_COOKIE)?.value);
     const memberId = cookieMemberId && (await findMember(cookieMemberId))?.isActive ? cookieMemberId : null;
 
-    const result = await submitOrder({ storeId: body.storeId, items: body.items, pickupName: body.pickupName, note: body.note, memberId });
+    const result = await submitOrder({ storeId: body.storeId, items: body.items, pickupName: body.pickupName, note: body.note, customerPhone: body.customerPhone, privacyConsent: body.privacyConsent, memberId });
     if (!result.ok) return reject(result.error, result.status);
     const { order } = result;
     return NextResponse.json({ order }, { status: 201 });

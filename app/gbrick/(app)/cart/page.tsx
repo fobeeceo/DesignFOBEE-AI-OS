@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { ON_SITE_PAYMENT_NOTICE, PAYMENT_METHODS, type PaymentMethodId } from "@/lib/gbrick/launch";
+import { ON_SITE_PAYMENT_NOTICE, PAYMENT_METHODS, PRIVACY_CONSENT_DETAILS, PRIVACY_CONSENT_LABEL, TRANSFER_PAYMENT_NOTICE, type PaymentMethodId } from "@/lib/gbrick/launch";
+import { normalizeKrMobile } from "@/lib/gbrick/phone";
+import type { StorePaymentInfo } from "@/lib/gbrick/storePayments";
 import { CUSTOM_NOTE, NOTE_MAX, NOTE_PRESETS, buildOrderNote } from "@/lib/gbrick/orderNotes";
 import { getGroupMode, loadGroupLocal, loadGroupName, saveGroupLocal, setGroupMode } from "@/lib/gbrick/groupClient";
 
@@ -29,9 +31,13 @@ export default function CartPage() {
   const [store, setStore] = useState<{ name: string; address?: string } | null>(null);
   const [notePreset, setNotePreset] = useState<string>(NOTE_PRESETS[0]);
   const [customNote, setCustomNote] = useState("");
-  const [payMethod] = useState<PaymentMethodId>("ON_SITE");
-  const [agreed, setAgreed] = useState(false);
+  const [phone, setPhone] = useState("");
+  const [agreed, setAgreed] = useState(false); // [필수] 개인정보 수집·이용 동의
+  const [showPrivacy, setShowPrivacy] = useState(false);
   const [showConfirm, setShowConfirm] = useState(false);
+  // 이 지점의 송금 결제 정보 — undefined 는 아직 확인 중, null 은 없음(현장 결제 안내로 돌아간다)
+  const [payment, setPayment] = useState<StorePaymentInfo | null | undefined>(undefined);
+  const payMethod: PaymentMethodId = "ON_SITE";
 
   // 함께오더에 담는 중이면 "주문하기" 대신 "함께오더에 올리기"가 된다 (주문은 방장이 방 화면에서 한 번에 한다)
   const [groupCode, setGroupCode] = useState<string | null>(null);
@@ -47,6 +53,9 @@ export default function CartPage() {
   const storeId = cart?.storeId;
   useEffect(() => {
     if (!storeId) return;
+    fetch(`/api/gbrick/stores/${storeId}/payment`, { cache: "no-store" }).then(r => r.json())
+      .then((d: { payment?: StorePaymentInfo | null }) => setPayment(d.payment ?? null))
+      .catch(() => setPayment(null)); // 못 읽으면 기존처럼 현장 결제 안내
     fetch(`/api/gbrick/admin/stores/${storeId}`).then(r => r.json())
       .then((d: { store?: { name: string; address?: string } }) => { if (d.store) setStore(d.store); })
       .catch(() => {});
@@ -150,8 +159,10 @@ export default function CartPage() {
         body: JSON.stringify({
           storeId: cart!.storeId,
           items: cart!.items,
-          pickupName,
+          pickupName: pickupName.trim(),
           note: buildOrderNote(notePreset, customNote),
+          customerPhone: phoneDigits,
+          privacyConsent: true,
         }),
       });
       const data = await res.json();
@@ -168,10 +179,15 @@ export default function CartPage() {
 
   const checkout = !groupCode; // 함께오더에 담는 중이 아니면 "주문/결제" 화면
   const menuHref = `/gbrick/stores/${cart.storeId}/menu`;
-  const canOrder = agreed && !loading;
+  const phoneDigits = normalizeKrMobile(phone);
+  const nameOk = pickupName.trim().length > 0;
+  const canOrder = nameOk && !!phoneDigits && agreed && payment !== undefined && !loading;
+  const orderHint = !nameOk ? "성함을 입력해 주세요" : !phoneDigits ? "연락처(휴대전화번호)를 입력해 주세요" : !agreed ? "개인정보 수집·이용에 동의해 주세요" : "";
+  const transfer = !!payment; // 송금 결제 지점
+  const transferLabel = payment?.bank && payment?.kakaoPay ? "계좌이체 · 카카오페이 송금" : payment?.kakaoPay ? "카카오페이 송금" : "계좌이체";
 
   return (
-    <main className="flex flex-col min-h-screen pb-40" style={{ background: "#FAF8F5" }}>
+    <main className="flex flex-col min-h-screen pb-64" style={{ background: "#FAF8F5" }}>
       <header className="flex items-center px-4 bg-white border-b border-stone-100" style={{ height: 56, paddingTop: "env(safe-area-inset-top)" }}>
         <Link href={groupCode ? `/gbrick/group/${groupCode}` : menuHref} className="p-1 mr-2" aria-label="뒤로">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2C1A0E" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
@@ -229,36 +245,53 @@ export default function CartPage() {
               )}
             </div>
 
-            {/* 픽업 이름 */}
-            <p className="font-black text-lg text-stone-800 mt-3">픽업 이름</p>
-            <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5">
-              <input type="text" value={pickupName} onChange={e => setPickupName(e.target.value)} maxLength={20} placeholder="호명될 이름을 입력해주세요" aria-label="픽업 이름"
+            {/* 주문자 정보 — 성함은 호명·입금자명, 연락처는 주문 확인 연락용 (주문이 끝나면 파기) */}
+            <p className="font-black text-lg text-stone-800 mt-3">주문자 정보</p>
+            <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5 flex flex-col gap-2">
+              <input type="text" value={pickupName} onChange={e => setPickupName(e.target.value)} maxLength={20} placeholder="성함 (호명·입금자명으로 써요)" aria-label="성함"
                 className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:border-amber-400" style={{ fontSize: 16 }} />
+              <input type="tel" inputMode="numeric" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} placeholder="연락처 (예: 010-1234-5678)" aria-label="연락처"
+                className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:border-amber-400" style={{ fontSize: 16 }} />
+              {phone.trim() !== "" && !phoneDigits && <p role="alert" className="text-xs" style={{ color: "#B42318" }}>휴대전화번호를 확인해 주세요 (예: 010-1234-5678)</p>}
             </div>
 
             {/* 결제수단 */}
             <p className="font-black text-lg text-stone-800 mt-3">결제수단</p>
-            <div className="flex flex-col gap-2" role="radiogroup" aria-label="결제수단">
-              {PAYMENT_METHODS.map(m => {
-                const selected = m.enabled && payMethod === m.id;
-                return (
-                  <div key={m.id} role="radio" aria-checked={selected} aria-disabled={!m.enabled}
-                    className="rounded-2xl px-4 py-3.5 flex items-center justify-between"
-                    style={{ background: selected ? "#F5EFE9" : "#fff", border: `1.5px solid ${selected ? "#75594C" : "#E7E5E4"}`, opacity: m.enabled ? 1 : 0.55 }}>
+            {payment === undefined ? (
+              <p className="text-sm text-stone-400 px-1">결제 방법을 확인하는 중...</p>
+            ) : (
+              <div className="flex flex-col gap-2" role="radiogroup" aria-label="결제수단">
+                {transfer && (
+                  <div role="radio" aria-checked="true" className="rounded-2xl px-4 py-3.5 flex items-center justify-between" style={{ background: "#F5EFE9", border: "1.5px solid #75594C" }}>
                     <div>
-                      <p className="text-sm font-bold text-stone-800">{m.label}</p>
-                      <p className="text-xs text-stone-500 mt-0.5">{m.sub}</p>
+                      <p className="text-sm font-bold text-stone-800">{transferLabel}</p>
+                      <p className="text-xs text-stone-500 mt-0.5">주문 후 안내되는 계좌·링크로 송금해요</p>
                     </div>
-                    {m.enabled ? <span className="text-xs font-bold" style={{ color: "#75594C" }}>{selected ? "선택됨" : ""}</span>
-                      : <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">준비 중</span>}
+                    <span className="text-xs font-bold" style={{ color: "#75594C" }}>선택됨</span>
                   </div>
-                );
-              })}
-            </div>
+                )}
+                {PAYMENT_METHODS.map(m => {
+                  const selected = !transfer && m.enabled && payMethod === m.id;
+                  if (transfer && m.id === "ON_SITE") return null; // 송금 결제 지점은 현장 결제 칸을 감춘다
+                  return (
+                    <div key={m.id} role="radio" aria-checked={selected} aria-disabled={!m.enabled}
+                      className="rounded-2xl px-4 py-3.5 flex items-center justify-between"
+                      style={{ background: selected ? "#F5EFE9" : "#fff", border: `1.5px solid ${selected ? "#75594C" : "#E7E5E4"}`, opacity: m.enabled ? 1 : 0.55 }}>
+                      <div>
+                        <p className="text-sm font-bold text-stone-800">{m.label}</p>
+                        <p className="text-xs text-stone-500 mt-0.5">{m.sub}</p>
+                      </div>
+                      {m.enabled ? <span className="text-xs font-bold" style={{ color: "#75594C" }}>{selected ? "선택됨" : ""}</span>
+                        : <span className="text-xs px-2 py-0.5 rounded-full bg-stone-100 text-stone-500">준비 중</span>}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
 
             <div className="rounded-2xl px-4 py-3.5 flex items-start gap-3 mt-1" style={{ background: "#FEF3E2", border: "1px solid #F3D9AE" }}>
               <span className="text-xl leading-none mt-0.5">💳</span>
-              <p className="text-sm leading-relaxed font-semibold" style={{ color: "#7A4A12" }}>{ON_SITE_PAYMENT_NOTICE}</p>
+              <p className="text-sm leading-relaxed font-semibold" style={{ color: "#7A4A12" }}>{transfer ? TRANSFER_PAYMENT_NOTICE : ON_SITE_PAYMENT_NOTICE}</p>
             </div>
 
             {/* 결제정보 */}
@@ -267,17 +300,10 @@ export default function CartPage() {
               <div className="flex justify-between text-sm text-stone-600"><span>주문금액</span><span>{subtotal.toLocaleString()}원</span></div>
               <div className="flex justify-between text-sm text-stone-600"><span>할인금액</span><span>0원</span></div>
               <div className="border-t border-stone-100 pt-2.5 flex justify-between font-bold text-stone-800">
-                <span>총 결제금액 (매장에서 결제)</span><span>{finalAmount.toLocaleString()}원</span>
+                <span>{transfer ? "총 결제금액 (송금)" : "총 결제금액 (매장에서 결제)"}</span><span>{finalAmount.toLocaleString()}원</span>
               </div>
             </div>
 
-            {/* 확인 */}
-            <label className="flex items-start gap-3 px-1 py-2 mt-1 cursor-pointer">
-              <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-1 w-5 h-5 accent-stone-800" />
-              <span className="text-sm text-stone-700 leading-relaxed">
-                매장·메뉴·금액을 확인했으며, <Link href="/privacy#app" className="underline">개인정보 처리</Link> 내용에 동의합니다.
-              </span>
-            </label>
           </>
         )}
 
@@ -297,13 +323,42 @@ export default function CartPage() {
             </button>
           </>
         ) : (
-          <button onClick={() => setShowConfirm(true)} disabled={!canOrder} className="w-full py-4 rounded-2xl text-white font-bold text-base disabled:opacity-40 flex items-center justify-center gap-2"
-            style={{ background: "#75594C" }}>
-            <span className="text-xs font-bold px-2 py-0.5 rounded bg-white" style={{ color: "#B42318" }}>픽업</span>
-            {finalAmount.toLocaleString()}원 주문하기
-          </button>
+          <>
+            <div className="flex items-start gap-2 pb-2">
+              <label className="flex items-start gap-2 flex-1 cursor-pointer">
+                <input type="checkbox" checked={agreed} onChange={e => setAgreed(e.target.checked)} className="mt-0.5 w-5 h-5 shrink-0 accent-stone-800" aria-label="개인정보 수집·이용 동의 (필수)" />
+                <span className="text-xs text-stone-700 leading-snug">{PRIVACY_CONSENT_LABEL}</span>
+              </label>
+              <button type="button" onClick={() => setShowPrivacy(true)} className="shrink-0 text-xs font-semibold underline text-stone-600 py-0.5">내용 보기</button>
+            </div>
+            {orderHint && <p role="status" className="text-xs pb-1.5" style={{ color: "#B42318" }}>{orderHint}</p>}
+            <button onClick={() => setShowConfirm(true)} disabled={!canOrder} className="w-full py-4 rounded-2xl text-white font-bold text-base disabled:opacity-40 flex items-center justify-center gap-2"
+              style={{ background: "#75594C" }}>
+              <span className="text-xs font-bold px-2 py-0.5 rounded bg-white" style={{ color: "#B42318" }}>픽업</span>
+              {finalAmount.toLocaleString()}원 주문하기
+            </button>
+          </>
         )}
       </div>
+
+      {/* 개인정보 수집·이용 내용 보기 */}
+      {showPrivacy && (
+        <div role="dialog" aria-label="개인정보 수집·이용 안내" className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 210, background: "rgba(0,0,0,0.5)" }} onClick={() => setShowPrivacy(false)}>
+          <div className="w-full max-w-[480px] bg-white rounded-t-3xl px-5 pt-6" style={{ paddingBottom: "calc(env(safe-area-inset-bottom) + 16px)" }} onClick={e => e.stopPropagation()}>
+            <p className="font-black text-lg text-stone-900">개인정보 수집·이용 안내</p>
+            <dl className="mt-4 flex flex-col gap-3">
+              {PRIVACY_CONSENT_DETAILS.map(d => (
+                <div key={d.title} className="rounded-xl px-4 py-3" style={{ background: "#FAF8F5" }}>
+                  <dt className="text-xs font-bold text-stone-500">{d.title}</dt>
+                  <dd className="text-sm font-semibold text-stone-800 mt-0.5">{d.body}</dd>
+                </div>
+              ))}
+            </dl>
+            <p className="text-xs text-stone-500 mt-3 leading-relaxed">동의하지 않으면 주문할 수 없어요. 자세한 내용은 <Link href="/privacy#app" className="underline">개인정보처리방침</Link>에서 볼 수 있어요.</p>
+            <button onClick={() => setShowPrivacy(false)} className="w-full mt-4 py-4 rounded-2xl font-bold text-white" style={{ background: "#75594C" }}>확인</button>
+          </div>
+        </div>
+      )}
 
       {/* 주문 정보 확인 */}
       {showConfirm && (
@@ -324,7 +379,7 @@ export default function CartPage() {
                 ))}
               </ul>
               {buildOrderNote(notePreset, customNote) && <p className="text-xs text-stone-600 mt-3">요청사항: {buildOrderNote(notePreset, customNote)}</p>}
-              {pickupName.trim() && <p className="text-xs text-stone-600 mt-1">픽업 이름: {pickupName.trim()}</p>}
+              {pickupName.trim() && <p className="text-xs text-stone-600 mt-1">성함: {pickupName.trim()}</p>}
               <div className="border-t border-stone-200 mt-3 pt-3 text-sm flex flex-col gap-1.5">
                 <div className="flex justify-between text-stone-600"><span>주문금액</span><span>{subtotal.toLocaleString()}원</span></div>
                 <div className="flex justify-between text-stone-600"><span>할인금액</span><span>0원</span></div>
@@ -332,7 +387,7 @@ export default function CartPage() {
               </div>
             </div>
             <div className="mt-3 rounded-xl px-4 py-3 text-sm font-semibold leading-relaxed" style={{ background: "#FEF3E2", color: "#7A4A12" }}>
-              매장명과 주문 내역을 확인해 주세요.<br />{ON_SITE_PAYMENT_NOTICE}
+              매장명과 주문 내역을 확인해 주세요.<br />{transfer ? TRANSFER_PAYMENT_NOTICE : ON_SITE_PAYMENT_NOTICE}
             </div>
             {error && <p role="alert" className="text-sm text-red-500 mt-3">{error}</p>}
             <div className="flex gap-2 mt-4">

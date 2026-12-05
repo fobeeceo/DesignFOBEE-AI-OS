@@ -158,12 +158,25 @@ function IconOrders({ active }: { active: boolean }) {
   );
 }
 
+import { formatKrMobile } from "@/lib/gbrick/phone";
+
+/** 주문 카드의 결제 표시 — 송금 지점은 손님이 입금 완료를 눌렀는지까지 (실제 입금은 은행 앱으로 확인) */
+function payBadge(transfer: boolean, order: { status: string; transferReported?: boolean }) {
+  if (!transfer) return "현장결제";
+  if (order.status !== "PENDING") return "송금결제";
+  return order.transferReported ? "입금 완료 보고됨 · 확인 필요" : "송금 대기 · 입금 확인 필요";
+}
+
 // ─── Order Types ─────────────────────────────────────────────
 interface OrderItem { menuName: string; quantity: number; unitPrice: number; options?: { optionName: string }[]; }
 interface OrderRow {
   id: string; orderNumber: string; status: string;
   finalAmount: number; pickupName?: string | null; note?: string | null;
   createdAt: string; items?: OrderItem[];
+  /** 손님 연락처(숫자만) — PIN 쿠키가 있는 사장님 앱에만 내려온다 */
+  guestPhone?: string | null;
+  /** 송금 결제 지점에서 손님이 "입금 완료했어요"를 눌렀는지 (실제 입금 확인은 사장님이 은행 앱으로) */
+  transferReported?: boolean;
 }
 
 const ORDER_STATUS_LABEL: Record<string, { label: string; color: string }> = {
@@ -216,10 +229,10 @@ function sendNewOrderNotif(storeName: string, count: number) {
 // ─── Kitchen Ticket Printer ───────────────────────────────────
 const PRINT_ERROR_EVENT = "gbrick-print-error";
 
-function printKitchenTicket(order: OrderRow, storeName: string) {
+function printKitchenTicket(order: OrderRow, storeName: string, transfer = false) {
   // 영수증 프린터가 직접 연결돼 있으면 대화창 없이 바로 찍는다
   if (hasPrinter()) {
-    printBytes(buildKitchenTicket(order, storeName))
+    printBytes(buildKitchenTicket(order, storeName, transfer))
       .catch(() => window.dispatchEvent(new Event(PRINT_ERROR_EVENT)));
     return;
   }
@@ -261,7 +274,7 @@ function printKitchenTicket(order: OrderRow, storeName: string) {
 <div class="dash"></div>
 ${order.note ? `<div class="note">📝 메모: ${order.note}</div><div class="dash"></div>` : ""}
 <div class="total">${order.finalAmount.toLocaleString()}원</div>
-<div class="total">현장 결제 (카운터에서 받기)</div>
+<div class="total">${transfer ? "송금 결제 - 입금 확인 후 제조" : "현장 결제 (카운터에서 받기)"}</div>
 <script>window.onload=function(){window.print();setTimeout(function(){window.close();},800);}</script>
 </body></html>`;
 
@@ -406,6 +419,15 @@ export default function OwnerAppPage() {
     else setWindowHelp(true);
   }
 
+  // 이 지점이 송금 결제(계좌이체·카카오페이)를 쓰는지 — 주문 카드·주방 주문서의 결제 표시와 접수 버튼 문구가 달라진다
+  const [transferStore, setTransferStore] = useState(false);
+  const transferRef = useRef(false);
+  useEffect(() => {
+    fetch(`/api/gbrick/stores/${storeId}/payment`, { cache: "no-store" }).then(r => r.json())
+      .then((d: { payment?: unknown }) => { const on = !!d.payment; transferRef.current = on; setTransferStore(on); })
+      .catch(() => { /* 못 읽으면 현장 결제로 본다 */ });
+  }, [storeId]);
+
   const orderRefreshRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const knownOrderIds = useRef<Set<string>>(new Set());
   const fetchOrders = useCallback(async (isFirstLoad = false) => {
@@ -423,7 +445,7 @@ export default function OwnerAppPage() {
         const newOrders = fetched.filter(o => o.status === "PENDING" && !knownOrderIds.current.has(o.id));
         if (newOrders.length > 0) {
           sendNewOrderNotif(storeName, newOrders.length);
-          if (autoPrint) newOrders.forEach(o => printKitchenTicket(o, storeName));
+          if (autoPrint) newOrders.forEach(o => printKitchenTicket(o, storeName, transferRef.current));
         }
       }
       fetched.forEach(o => knownOrderIds.current.add(o.id));
@@ -449,7 +471,7 @@ export default function OwnerAppPage() {
         showToast(`상태 변경: ${ORDER_STATUS_LABEL[nextStatus]?.label ?? nextStatus}`);
         if (nextStatus === "CONFIRMED") {
           const target = orders.find(o => o.id === orderId);
-          if (target) printKitchenTicket(target, store?.name ?? "GBRICK");
+          if (target) printKitchenTicket(target, store?.name ?? "GBRICK", transferRef.current);
         }
         await fetchOrders(false);
       } else {
@@ -1091,7 +1113,7 @@ export default function OwnerAppPage() {
                               <div className="px-4 pt-3 pb-2 flex items-center gap-2">
                                 <span className="text-xs font-mono text-stone-400 truncate flex-1">{order.orderNumber}</span>
                                 <span className="text-xs text-stone-400 shrink-0">{timeAgo}</span>
-                                <button onClick={() => printKitchenTicket(order, store?.name ?? "GBRICK")}
+                                <button onClick={() => printKitchenTicket(order, store?.name ?? "GBRICK", transferStore)}
                                   className="w-7 h-7 flex items-center justify-center rounded-lg text-sm border border-stone-200 shrink-0"
                                   style={{ background: "#F5F0EB" }}>🖨️</button>
                                 <button
@@ -1108,7 +1130,7 @@ export default function OwnerAppPage() {
                                   style={{ background: "#EFF6FF" }}>🔗</button>
                               </div>
                               <div className="px-4 pb-3">
-                                <div className="font-black text-stone-900 text-sm">{order.pickupName || "손님"}</div>
+                                <div className="font-black text-stone-900 text-sm">{order.pickupName || "손님"}{order.guestPhone && <span className="ml-2 text-xs font-semibold text-stone-500">📞 {formatKrMobile(order.guestPhone)}</span>}</div>
                                 {order.note && <p className="text-sm text-amber-600 mt-0.5">📝 {order.note}</p>}
                                 {order.items && order.items.length > 0 && (
                                   <div className="mt-2 space-y-1">
@@ -1126,7 +1148,7 @@ export default function OwnerAppPage() {
                                   </div>
                                 )}
                                 <div className="mt-2 text-sm font-black text-right" style={{ color: "#2C1A0E" }}>
-                                  <span className="mr-1.5 text-[11px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: "#FEE2E2", color: "#B91C1C" }}>현장결제</span>
+                                  <span className="mr-1.5 text-[11px] font-bold px-1.5 py-0.5 rounded-full" style={{ background: transferStore ? "#DBEAFE" : "#FEE2E2", color: transferStore ? "#1D4ED8" : "#B91C1C" }}>{payBadge(transferStore, order)}</span>
                                   {order.finalAmount.toLocaleString()}원
                                 </div>
                               </div>
@@ -1136,7 +1158,7 @@ export default function OwnerAppPage() {
                                     <button onClick={() => handleOrderStatus(order.id, next.next)} disabled={isUpdating}
                                       className="flex-1 py-3 rounded-xl text-white font-bold"
                                       style={{ background: isUpdating ? "#9CA3AF" : next.btnColor, fontSize: 15 }}>
-                                      {isUpdating ? "처리 중..." : next.action}
+                                      {isUpdating ? "처리 중..." : transferStore && order.status === "PENDING" ? "💰 입금 확인·접수" : next.action}
                                     </button>
                                   )}
                                   {canCancel && (
@@ -1712,7 +1734,7 @@ export default function OwnerAppPage() {
                         </div>
                         <div className="flex items-center gap-2">
                           <span className="text-xs text-stone-400">{timeAgo}</span>
-                          <button onClick={() => printKitchenTicket(order, store?.name ?? "GBRICK")}
+                          <button onClick={() => printKitchenTicket(order, store?.name ?? "GBRICK", transferStore)}
                             title="주방 빌지 출력"
                             className="w-7 h-7 flex items-center justify-center rounded-lg text-sm border border-stone-200"
                             style={{ background: "#F5F0EB" }}>
@@ -1737,10 +1759,11 @@ export default function OwnerAppPage() {
                       <div className="px-4 pb-2 flex items-center justify-between">
                         <div>
                           <span className="text-base font-black text-stone-800">{order.pickupName || "손님"}</span>
+                          {order.guestPhone && <span className="ml-2 text-xs font-semibold text-stone-500">📞 {formatKrMobile(order.guestPhone)}</span>}
                           {order.note && <p className="text-xs text-amber-600 mt-0.5">📝 {order.note}</p>}
                         </div>
                         <span className="text-sm font-bold text-right" style={{ color: "#2C1A0E" }}>
-                          <span className="block text-[10px] font-bold mb-0.5" style={{ color: "#B91C1C" }}>현장결제</span>
+                          <span className="block text-[10px] font-bold mb-0.5" style={{ color: transferStore ? "#1D4ED8" : "#B91C1C" }}>{payBadge(transferStore, order)}</span>
                           {order.finalAmount.toLocaleString()}원
                         </span>
                       </div>
@@ -1770,7 +1793,7 @@ export default function OwnerAppPage() {
                             <button onClick={() => handleOrderStatus(order.id, next.next)} disabled={isUpdating}
                               className="flex-1 py-3 rounded-xl text-white text-sm font-bold transition-opacity active:scale-95"
                               style={{ background: isUpdating ? "#9CA3AF" : next.btnColor, opacity: isUpdating ? 0.7 : 1, fontSize: 15 }}>
-                              {isUpdating ? "처리 중..." : next.action}
+                              {isUpdating ? "처리 중..." : transferStore && order.status === "PENDING" ? "💰 입금 확인·접수" : next.action}
                             </button>
                           )}
                           {canCancel && (
