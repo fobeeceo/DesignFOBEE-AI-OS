@@ -8,6 +8,10 @@
     {
       "path": "/api/gbrick/cron/close-day",
       "schedule": "5 15 * * *"
+    },
+    {
+      "path": "/api/cron/keepalive",
+      "schedule": "23 18 * * *"
     }
   ]
 }

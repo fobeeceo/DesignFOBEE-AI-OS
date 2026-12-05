@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { SITE_URL } from "@/lib/site";
 import { safeNextPath } from "@/lib/auth/safeNextPath";
+import { ENABLED_SOCIAL_PROVIDERS, type SocialProvider } from "@/lib/auth/socialProviders";
 
 /** 로그인 화면 주소의 ?redirect= (예: /hq) — 로그인 후 그 화면으로 돌아간다 */
 function nextPath(): string {
@@ -35,47 +36,31 @@ export function SocialLoginButtons() {
     window.location.href = `/api/auth/naver?next=${encodeURIComponent(nextPath())}`;
   }
 
+  const buttons: Record<SocialProvider, { label: string; className: string; onClick: () => void }> = {
+    apple: { label: "Apple로 계속하기", className: "bg-black text-white hover:opacity-90", onClick: () => loginWith("apple") },
+    google: { label: "Google로 계속하기", className: "border border-border bg-background hover:bg-muted", onClick: () => loginWith("google") },
+    kakao: { label: "카카오로 계속하기", className: "bg-[#FEE500] text-[#191919] hover:opacity-90", onClick: () => loginWith("kakao") },
+    naver: { label: "네이버로 계속하기", className: "bg-[#03C75A] text-white hover:opacity-90", onClick: loginWithNaver },
+  };
+
+  // 설정이 끝난 로그인 방법만 보인다 (lib/auth/socialProviders.ts)
+  if (ENABLED_SOCIAL_PROVIDERS.length === 0) return null;
+
   return (
     <div className="flex flex-col gap-3">
-      <button
-        type="button"
-        onClick={() => loginWith("apple")}
-        className={cn(
-          "flex h-11 items-center justify-center gap-2 rounded-md bg-black text-sm font-medium text-white transition-opacity hover:opacity-90"
-        )}
-      >
-        Apple로 계속하기
-      </button>
-
-      <button
-        type="button"
-        onClick={() => loginWith("google")}
-        className={cn(
-          "flex h-11 items-center justify-center gap-2 rounded-md border border-border bg-background text-sm font-medium transition-colors hover:bg-muted"
-        )}
-      >
-        Google로 계속하기
-      </button>
-
-      <button
-        type="button"
-        onClick={() => loginWith("kakao")}
-        className={cn(
-          "flex h-11 items-center justify-center gap-2 rounded-md bg-[#FEE500] text-sm font-medium text-[#191919] transition-opacity hover:opacity-90"
-        )}
-      >
-        카카오로 계속하기
-      </button>
-
-      <button
-        type="button"
-        onClick={loginWithNaver}
-        className={cn(
-          "flex h-11 items-center justify-center gap-2 rounded-md bg-[#03C75A] text-sm font-medium text-white transition-opacity hover:opacity-90"
-        )}
-      >
-        네이버로 계속하기
-      </button>
+      {ENABLED_SOCIAL_PROVIDERS.map((p) => (
+        <button
+          key={p}
+          type="button"
+          onClick={buttons[p].onClick}
+          className={cn(
+            "flex h-11 items-center justify-center gap-2 rounded-md text-sm font-medium transition-opacity",
+            buttons[p].className
+          )}
+        >
+          {buttons[p].label}
+        </button>
+      ))}
     </div>
   );
 }

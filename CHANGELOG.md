@@ -4,6 +4,10 @@
 
 ## [Unreleased]
 
+### 소셜 로그인 버튼 숨김 + Supabase 자동 일시정지 방지 (2026-12-05, 대표 지시)
+- 설정이 안 된 Apple·Google·카카오·네이버 버튼을 숨김. 켜진 것만 `lib/auth/socialProviders.ts` 목록에 넣는다(지금은 비어 있음 → 이메일 로그인만 표시).
+- `/api/cron/keepalive` 매일 03:23 KST(Vercel cron): DB `SELECT 1` + Supabase REST 요청 1회. 무료 요금제 7일 무활동 일시정지 방지. 읽기 전용, 비용 0원.
+
 ### 소셜 로그인 후 "페이지를 찾을 수 없음" 수정 (2026-12-05, 대표 제보)
 - 원인: Apple·Google·카카오 버튼만 `NEXT_PUBLIC_SITE_URL` 미설정 시 기본값을 `http://localhost:3000`으로 써서, 운영에서 로그인 후 localhost로 돌아갔다. 사이트 주소 기준(`lib/site.ts` SITE_URL)을 쓰도록 통일.
 - 로그인 후 원래 가려던 화면(`?redirect=/hq`)으로 돌아간다 — 이메일·Apple·Google·카카오·네이버 모두. 외부 주소로 보내는 공격을 막기 위해 사이트 안 경로만 허용(`lib/auth/safeNextPath.ts`).

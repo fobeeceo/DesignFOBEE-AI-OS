@@ -11,6 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { SocialLoginButtons } from "@/components/auth/SocialLoginButtons";
 import { safeNextPath } from "@/lib/auth/safeNextPath";
+import { ENABLED_SOCIAL_PROVIDERS } from "@/lib/auth/socialProviders";
 
 type Mode = "login" | "signup";
 
@@ -123,13 +124,17 @@ export function AuthForm({ mode }: AuthFormProps) {
         </Button>
       </form>
 
-      <div className="flex items-center gap-3 text-xs text-muted-foreground">
-        <div className="h-px flex-1 bg-border" />
-        또는
-        <div className="h-px flex-1 bg-border" />
-      </div>
+      {ENABLED_SOCIAL_PROVIDERS.length > 0 && (
+        <>
+          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+            <div className="h-px flex-1 bg-border" />
+            또는
+            <div className="h-px flex-1 bg-border" />
+          </div>
 
-      <SocialLoginButtons />
+          <SocialLoginButtons />
+        </>
+      )}
     </div>
   );
 }
