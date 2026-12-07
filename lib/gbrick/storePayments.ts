@@ -27,7 +27,7 @@ export const STORE_PAYMENTS: Record<string, StorePaymentConfig> = {
   "store-001": { // 은평뉴타운 본점 — 2026-12-07 대표 제공 (카카오페이 링크는 개인 송금용 약관 확인 전이라 비워 둠)
     bankName: "국민은행",
     accountNumber: "009937-04-034781",
-    accountHolder: "디자인포비",
+    accountHolder: "(주)디자인포비",
   },
   // "store-002": {}, // 일산 가좌점
   // "store-003": {}, // 김포 월곶점

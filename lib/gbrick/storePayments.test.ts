@@ -48,7 +48,7 @@ describe("지점별 송금 결제 정보", () => {
 describe("은평 본점 실제 계좌", () => {
   it("국민은행 계좌가 등록되어 있고, 카카오페이는 비어 있다 (운영 환경 기준)", () => {
     const p = resolveStorePayment("store-001", { NODE_ENV: "production" })!;
-    expect(p.bank).toEqual({ bankName: "국민은행", accountNumber: "009937-04-034781", accountHolder: "디자인포비" });
+    expect(p.bank).toEqual({ bankName: "국민은행", accountNumber: "009937-04-034781", accountHolder: "(주)디자인포비" });
     expect(p.kakaoPay).toBeNull();
   });
   it("다른 지점은 아직 현장 결제 안내", () => {
