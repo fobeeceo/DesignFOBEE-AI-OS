@@ -6,7 +6,7 @@ const prod = { NODE_ENV: "production" };
 
 describe("지점별 송금 결제 정보", () => {
   it("등록 안 된 지점은 null → 현장 결제 안내로 돌아간다", () => {
-    expect(resolveStorePayment("store-001", dev)).toBeNull();
+    expect(resolveStorePayment("store-002", dev)).toBeNull();
     expect(resolveStorePayment("없는지점", dev)).toBeNull();
   });
   it("샘플 A: 계좌 + 카카오페이 + QR", () => {
@@ -42,5 +42,16 @@ describe("지점별 송금 결제 정보", () => {
     expect(isKakaoPayLink("https://kakaopay.com/")).toBe(true);
     expect(isKakaoPayLink("https://notkakaopay.com/")).toBe(false);
     expect(isKakaoPayLink("")).toBe(false);
+  });
+});
+
+describe("은평 본점 실제 계좌", () => {
+  it("국민은행 계좌가 등록되어 있고, 카카오페이는 비어 있다 (운영 환경 기준)", () => {
+    const p = resolveStorePayment("store-001", { NODE_ENV: "production" })!;
+    expect(p.bank).toEqual({ bankName: "국민은행", accountNumber: "009937-04-034781", accountHolder: "디자인포비" });
+    expect(p.kakaoPay).toBeNull();
+  });
+  it("다른 지점은 아직 현장 결제 안내", () => {
+    for (const id of ["store-002", "store-003", "store-004", "store-005"]) expect(resolveStorePayment(id, { NODE_ENV: "production" })).toBeNull();
   });
 });

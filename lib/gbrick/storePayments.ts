@@ -24,13 +24,11 @@ export interface StorePaymentConfig {
  * 은평뉴타운 본점이 직영이면 본사 계좌, 가맹점이면 그 점주 사업자 계좌를 넣는다.
  */
 export const STORE_PAYMENTS: Record<string, StorePaymentConfig> = {
-  // "store-001": { // 은평뉴타운 본점
-  //   bankName: "국민은행",
-  //   accountNumber: "000000-00-000000",
-  //   accountHolder: "예금주(사업자명)",
-  //   kakaoPayLink: "https://qr.kakaopay.com/…",
-  //   kakaoPayQrImage: "/images/gbrick-pay/store-001-kakaopay-qr.png",
-  // },
+  "store-001": { // 은평뉴타운 본점 — 2026-12-07 대표 제공 (카카오페이 링크는 개인 송금용 약관 확인 전이라 비워 둠)
+    bankName: "국민은행",
+    accountNumber: "009937-04-034781",
+    accountHolder: "디자인포비",
+  },
   // "store-002": {}, // 일산 가좌점
   // "store-003": {}, // 김포 월곶점
   // "store-004": {}, // 고양 덕은점
