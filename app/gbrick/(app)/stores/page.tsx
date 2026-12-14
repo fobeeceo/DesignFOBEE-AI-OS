@@ -5,6 +5,7 @@ import Link from "next/link";
 import { haversineKm, formatDistance, walkingMinutes } from "@/lib/gbrick/utils/distance";
 import { isLaunchStore } from "@/lib/gbrick/launch";
 import { isWithinOperatingHours } from "@/lib/gbrick/storeHours";
+import GbrickLogoMark from "@/components/gbrick/GbrickLogoMark";
 
 interface Store {
   id: string;
@@ -177,7 +178,7 @@ export default function StoreListPage() {
                   className="h-24 flex items-center justify-center relative"
                   style={{ background: "linear-gradient(135deg, #2C1A0E, #4A2F14)" }}
                 >
-                  <span className="text-4xl font-black tracking-widest text-white opacity-20 select-none">G</span>
+                  <GbrickLogoMark size={40} />
 
                   {/* 거리 뱃지 */}
                   {store.dist != null ? (

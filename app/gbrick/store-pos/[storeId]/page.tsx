@@ -10,6 +10,7 @@
 
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useParams } from "next/navigation";
+import GbrickLogoMark from "@/components/gbrick/GbrickLogoMark";
 
 interface OrderItem {
   menuId: string;
@@ -161,12 +162,7 @@ export default function StorePosPage() {
           padding: "16px 24px", display: "flex", alignItems: "center", justifyContent: "space-between"
         }}>
           <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-            <div style={{ position: "relative", width: 28, height: 34 }}>
-              <svg width="28" height="34" viewBox="0 0 60 76" fill="none">
-                <path d="M30 4 C20 16 5 30 5 47 C5 61 16 73 30 73 C44 73 55 61 55 47 C55 30 40 16 30 4Z" fill="#D42B2B"/>
-              </svg>
-              <span style={{ position:"absolute",left:"50%",top:"58%",transform:"translate(-50%,-50%)",color:"white",fontSize:12,fontWeight:900,fontFamily:"Georgia,serif" }}>G</span>
-            </div>
+            <GbrickLogoMark size={28} />
             <div>
               <div style={{ fontWeight: 900, fontSize: 16, letterSpacing: "0.04em" }}>G.BRICK COFFEE</div>
               <div style={{ fontSize: 11, color: "#C8873A" }}>매장 주문 수신</div>

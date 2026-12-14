@@ -5,8 +5,8 @@ self.addEventListener("push", (event) => {
   event.waitUntil(
     self.registration.showNotification(data.title || "GBRICK Coffee", {
       body: data.body || "",
-      icon: "/icons/gbrick-192.png",
-      badge: "/icons/gbrick-192.png",
+      icon: "/icons/gbrick-v2-192.png",
+      badge: "/icons/gbrick-v2-192.png",
       tag: data.tag,
       data: { url: data.url || "/gbrick" },
     })

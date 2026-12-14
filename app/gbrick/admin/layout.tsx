@@ -8,11 +8,11 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black",
     title: "사장님앱",
-    startupImage: [{ url: "/icons/apple-touch-icon.png" }],
+    startupImage: [{ url: "/icons/apple-touch-icon-admin-v2.png" }],
   },
   icons: {
-    icon: "/icons/favicon-32.png",
-    apple: "/icons/apple-touch-icon.png",
+    icon: "/icons/favicon-v2-32.png",
+    apple: "/icons/apple-touch-icon-admin-v2.png",
   },
   formatDetection: { telephone: false },
 };
@@ -23,7 +23,7 @@ export const viewport: Viewport = {
   maximumScale: 1,
   userScalable: false,
   viewportFit: "cover",
-  themeColor: "#1A0F06",
+  themeColor: "#18181B",
 };
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {

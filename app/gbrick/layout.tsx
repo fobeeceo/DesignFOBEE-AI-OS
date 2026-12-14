@@ -9,11 +9,11 @@ export const metadata: Metadata = {
     capable: true,
     statusBarStyle: "black-translucent",
     title: GBRICK_BRAND.name,
-    startupImage: [{ url: "/icons/apple-touch-icon.png" }],
+    startupImage: [{ url: "/icons/apple-touch-icon-v2.png" }],
   },
   icons: {
-    icon: "/icons/favicon-32.png",
-    apple: "/icons/apple-touch-icon.png",
+    icon: "/icons/favicon-v2-32.png",
+    apple: "/icons/apple-touch-icon-v2.png",
   },
   formatDetection: { telephone: false },
 };
