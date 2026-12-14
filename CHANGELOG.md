@@ -8,7 +8,7 @@
 - **푸터** `components/gbrick/GbrickFooter.tsx`: 상호·대표자·사업자등록번호·사업장 주소·대표번호·이메일·서비스명, [개인정보처리방침](`/privacy`)·[취소 및 환불 규정] 링크, 카피라이트. `/gbrick` 홈, `/gbrick/stores`, `/gbrick/mypage`(로딩·실패·비로그인 화면 포함) 하단. 사업자 정보는 `lib/company/profile.ts`(`COMPANY.addressFull` 추가, 대표 제공 주소)에서 가져온다.
 - **규정 페이지** `/gbrick/terms/refund` (문구 SSOT: `lib/gbrick/refundPolicy.ts`). 주문 상태 화면에도 링크.
 - **손님 주문 취소(신규)** `POST /api/gbrick/orders/[orderId]/cancel` + 주문 상태 화면 [주문 취소] 버튼: 매장이 접수하기 전(PENDING)만 가능, 조건부 UPDATE로 접수와 동시에 눌려도 접수된 주문은 취소되지 않는다. 규정의 "접수 전 앱에서 즉시 취소"를 실제 기능으로 뒷받침하기 위해 추가했다.
-- ⚠️ 규정에는 카드·간편결제 환불 문구가 있으나 **카드 결제는 아직 연동 전**(PG 계약 후). 현재 결제는 현장 결제·계좌이체뿐이다.
+- 카드·간편결제 환불 문구는 **PG 연동 전까지 숨김**(대표 지시 2026-12-14). 연동을 켜는 날 `lib/gbrick/refundPolicy.ts` 의 `CARD_PAYMENT_ENABLED` 를 `true` 로 바꾸면 다시 보인다.
 
 ### GBRICK 공식 로고(빨간 물방울 G) 교체 + 앱 아이콘 2종 분리 (2026-12-14, 대표 지시)
 - **심볼**: `components/gbrick/GbrickLogoMark.tsx`·`public/logo-drop.svg` (물방울 `#D71920` + 흰색 굵은 G). G는 글꼴이 아니라 path(획)로 그려 기기와 상관없이 같은 모양. **공식 로고 원본 벡터가 아니라 이미지를 보고 근사한 도형** — 원본 SVG/AI 파일을 받으면 두 파일의 path만 바꾸면 된다.
