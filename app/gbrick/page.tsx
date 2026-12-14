@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { haversineKm, formatDistance } from "@/lib/gbrick/utils/distance";
 import IosInstallHint from "@/components/gbrick/IosInstallHint";
 import GbrickLogoMark from "@/components/gbrick/GbrickLogoMark";
+import GbrickFooter from "@/components/gbrick/GbrickFooter";
 
 interface Store {
   id: string; name: string; address: string; status: string;
@@ -42,7 +43,7 @@ export default function GbrickHome() {
   const nearest = sortedStores[0] ?? null;
 
   return (
-    <main style={{ background: "#EDE3CE", minHeight: "100svh", paddingBottom: 90 }}>
+    <main style={{ background: "#EDE3CE", minHeight: "100svh", paddingBottom: 0 }}>
       <IosInstallHint />
 
       {/* ── 헤더 (베이지 배경, 흰 박스 없음) ── */}
@@ -193,6 +194,7 @@ export default function GbrickHome() {
         </div>
       </section>
 
+      <GbrickFooter />
     </main>
   );
 }

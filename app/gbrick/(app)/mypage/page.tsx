@@ -5,6 +5,7 @@ export const dynamic = "force-dynamic";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { MEMBER_POINT_RATE } from "@/lib/gbrick/launch";
+import GbrickFooter from "@/components/gbrick/GbrickFooter";
 
 interface Member { id: string; nickname: string | null; provider: string; }
 interface Points { balance: number; totalEarned: number; totalUsed: number; }
@@ -52,31 +53,33 @@ export default function MyPage() {
     </header>
   );
 
-  if (loading) return <main className="flex flex-col min-h-screen pb-20">{header}<p className="text-stone-400 text-center py-16">불러오는 중...</p></main>;
+  if (loading) return <main className="flex flex-col min-h-screen">{header}<p className="text-stone-400 text-center py-16">불러오는 중...</p><GbrickFooter withNav /></main>;
 
   if (failed) {
     return (
-      <main className="flex flex-col min-h-screen pb-20">{header}
+      <main className="flex flex-col min-h-screen">{header}
         <p className="text-stone-600 text-center py-16 px-6">정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.</p>
+        <GbrickFooter withNav />
       </main>
     );
   }
 
   if (!member) {
     return (
-      <main className="flex flex-col min-h-screen pb-20">{header}
+      <main className="flex flex-col min-h-screen">{header}
         <div className="flex flex-col items-center justify-center flex-1 gap-5 px-6">
           <div className="text-5xl">☕</div>
           <p className="text-stone-700 font-semibold text-center">로그인하면 내 주문 내역을 앱에서 볼 수 있어요</p>
           <Link href="/gbrick/login" className="w-full py-3.5 rounded-2xl text-white font-bold text-center" style={{ background: "#C8873A" }}>로그인</Link>
           <p className="text-sm text-stone-500 text-center">로그인 없이도 주문할 수 있어요</p>
         </div>
+        <GbrickFooter withNav />
       </main>
     );
   }
 
   return (
-    <main className="flex flex-col min-h-screen pb-20">
+    <main className="flex flex-col min-h-screen">
       {header}
       <div className="px-5 py-4 bg-white border-b border-stone-100">
         <div className="flex items-center gap-3">
@@ -120,6 +123,7 @@ export default function MyPage() {
         <button onClick={logout} className="w-full py-3 rounded-xl text-sm font-semibold text-stone-600 border border-stone-200 bg-white">로그아웃</button>
         <button onClick={deleteAccount} className="w-full py-2.5 rounded-xl text-sm font-medium text-stone-400">회원탈퇴</button>
       </div>
+      <GbrickFooter withNav />
     </main>
   );
 }

@@ -568,6 +568,24 @@ export const sbOrderRepo: IOrderRepository = {
   },
 };
 
+/**
+ * 손님의 주문 취소 — 매장이 아직 접수하지 않은(PENDING) 주문만 취소한다.
+ * 조건부 UPDATE 한 번으로 처리해, 같은 순간 매장이 접수(CONFIRMED)했다면 취소되지 않는다(false).
+ */
+export async function cancelPendingOrderByCustomer(orderId: string): Promise<boolean> {
+  const sb = getAdmin();
+  const { data, error } = await sb.from("gb_orders")
+    .update({ status: "CANCELLED", updatedAt: new Date().toISOString() })
+    .eq("id", orderId).eq("status", "PENDING")
+    .select("id");
+  if (error) throw error;
+  if (!data || data.length === 0) return false;
+  const { error: historyError } = await sb.from("gb_order_status_history")
+    .insert({ id: nanoid(), orderId, status: "CANCELLED", changedBy: "customer", note: "접수 전 손님 취소" });
+  if (historyError) console.error("[cancelPendingOrderByCustomer] 이력 기록 실패 — 취소는 완료됨:", orderId, historyError.message);
+  return true;
+}
+
 /** 매장 조회 — 없으면 null, DB 오류는 던진다 (장애를 "매장 없음"으로 착각하지 않게) */
 export async function findStoreStrict(storeId: string) {
   const sb = getAdmin();

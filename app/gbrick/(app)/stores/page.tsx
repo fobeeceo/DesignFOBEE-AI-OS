@@ -6,6 +6,7 @@ import { haversineKm, formatDistance, walkingMinutes } from "@/lib/gbrick/utils/
 import { isLaunchStore } from "@/lib/gbrick/launch";
 import { isWithinOperatingHours } from "@/lib/gbrick/storeHours";
 import GbrickLogoMark from "@/components/gbrick/GbrickLogoMark";
+import GbrickFooter from "@/components/gbrick/GbrickFooter";
 
 interface Store {
   id: string;
@@ -72,7 +73,7 @@ export default function StoreListPage() {
     });
 
   return (
-    <main className="flex flex-col min-h-screen pb-24" style={{ background: "#FAF8F5" }}>
+    <main className="flex flex-col min-h-screen" style={{ background: "#FAF8F5" }}>
       {/* Header */}
       <header
         className="flex items-center px-5 py-4 bg-white border-b border-stone-100"
@@ -233,6 +234,7 @@ export default function StoreListPage() {
           })
         )}
       </div>
+      <GbrickFooter withNav />
     </main>
   );
 }

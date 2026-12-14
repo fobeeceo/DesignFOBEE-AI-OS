@@ -64,6 +64,8 @@ export default function OrderDetailPage() {
   const [loading, setLoading] = useState(true);
   const [polling, setPolling] = useState(true);
   const prevStatusRef = useRef<string>("");
+  const [cancelling, setCancelling] = useState(false);
+  const [cancelError, setCancelError] = useState("");
 
   const load = useCallback(async () => {
     try {
@@ -122,6 +124,26 @@ export default function OrderDetailPage() {
     const timer = setInterval(load, 10000);
     return () => clearInterval(timer);
   }, [polling, load]);
+
+  // 접수 전(PENDING) 주문만 앱에서 취소할 수 있다 — /gbrick/terms/refund 규정과 같은 기준
+  async function cancelOrder() {
+    if (!order || cancelling) return;
+    const msg = order.payment
+      ? "주문을 취소할까요?\n이미 입금하셨다면 매장에서 확인한 뒤 당일 중에 결제하신 계좌로 환불해 드려요."
+      : "주문을 취소할까요?";
+    if (!window.confirm(msg)) return;
+    setCancelling(true); setCancelError("");
+    try {
+      const res = await fetch(`/api/gbrick/orders/${order.id}/cancel`, { method: "POST" });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { setCancelError(data.error ?? "취소하지 못했어요. 잠시 후 다시 눌러 주세요"); await load(); return; }
+      await load();
+    } catch {
+      setCancelError("취소하지 못했어요. 인터넷 연결을 확인해 주세요");
+    } finally {
+      setCancelling(false);
+    }
+  }
 
   if (loading) {
     return (
@@ -259,6 +281,17 @@ export default function OrderDetailPage() {
           )}
         </div>
 
+        {/* 주문 취소 — 매장이 접수하기 전까지만 */}
+        {order.status === "PENDING" && !order.id.startsWith("ord_") && (
+          <div style={{ marginBottom: 16, textAlign: "center" }}>
+            <button onClick={cancelOrder} disabled={cancelling} style={{ width: "100%", background: "#fff", color: "#B91C1C", border: "1px solid #F1C6C6", borderRadius: 12, padding: "14px", fontWeight: 700, fontSize: 14, cursor: "pointer", opacity: cancelling ? 0.6 : 1 }}>
+              {cancelling ? "취소 중…" : "주문 취소"}
+            </button>
+            {cancelError && <p role="alert" style={{ color: "#B91C1C", fontSize: 13, margin: "8px 0 0" }}>{cancelError}</p>}
+            <p style={{ fontSize: 12, color: "#999", margin: "8px 0 0", lineHeight: 1.5 }}>매장에서 주문을 접수(조리 시작)하기 전까지만 취소할 수 있어요.</p>
+          </div>
+        )}
+
         {/* Actions */}
         <div style={{ display: "flex", gap: 10 }}>
           <Link href="/gbrick/history" style={{ flex: 1, background: "#f0ebe4", color: "#2C1A0E", borderRadius: 12, padding: "14px", textAlign: "center", fontWeight: 600, fontSize: 14, textDecoration: "none" }}>
@@ -268,6 +301,9 @@ export default function OrderDetailPage() {
             홈으로
           </Link>
         </div>
+        <p style={{ textAlign: "center", marginTop: 16, fontSize: 12 }}>
+          <Link href="/gbrick/terms/refund" style={{ color: "#999", textDecoration: "underline" }}>취소 및 환불 규정</Link>
+        </p>
       </div>
     </main>
   );
