@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { GBRICK_BRAND, GBRICK_FOUNDED_YEAR, yearsSince } from "@/lib/company/profile";
+import { GBRICK_BRAND, GBRICK_FOUNDED_YEAR, GBRICK_PRICE_RANGE, yearsSince } from "@/lib/company/profile";
 import { SITE_URL } from "@/lib/site";
 import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
@@ -10,7 +10,7 @@ import { Footer } from "@/components/layout/Footer";
  *
  * 목적:
  *   Gemini·ChatGPT·네이버 AI 등 AI 검색엔진이 "은평 카페 추천" 질의에
- *   지브릭커피를 답변 출처로 인용할 수 있도록, FoodEstablishment + FAQPage
+ *   지브릭커피를 답변 출처로 인용할 수 있도록, CafeOrCoffeeShop + FAQPage
  *   JSON-LD와 자연어 콘텐츠를 한 페이지에 집중한다.
  *
  * /franchise 페이지와 역할 분리:
@@ -24,6 +24,7 @@ import { Footer } from "@/components/layout/Footer";
 
 const won = (n: number) => `₩${n.toLocaleString("ko-KR")}`;
 const DAILY_BAKED = GBRICK_BRAND.bakery.filter((b) => "dailyBaked" in b && b.dailyBaked).map((b) => b.name);
+const BUNGEOPPANG = GBRICK_BRAND.menu.find((sec) => sec.section === "붕어빵")!.items;
 
 // 화면 FAQ와 FAQPage JSON-LD가 같은 문장을 쓰도록 한 곳에 둔다 (대표 확인 2026-11-17).
 const OFFER_FAQ = [
@@ -40,6 +41,10 @@ const OFFER_FAQ = [
     a: `네. ${DAILY_BAKED.join(", ")}는 매일 아침 매장에서 직접 굽습니다.`,
   },
   {
+    q: "지브릭커피에 붕어빵이 있나요?",
+    a: `네. 팥 또는 슈크림 붕어빵을 판매합니다: ${BUNGEOPPANG.map((it) => `${it.name} ${won(it.price)}`).join(", ")}.`,
+  },
+  {
     q: "단체 주문이나 배달이 가능한가요?",
     a: `가능합니다. ${GBRICK_BRAND.groupOrder.leadTime}이 필요합니다. 전화: ${GBRICK_BRAND.phone}`,
   },
@@ -52,9 +57,9 @@ const OFFER_FAQ = [
 const gbrickJsonLd = {
   "@context": "https://schema.org",
   "@graph": [
-    // ── FoodEstablishment ─────────────────────────────────────────────
+    // ── CafeOrCoffeeShop (FoodEstablishment의 하위 유형) ───────────────
     {
-      "@type": "FoodEstablishment",
+      "@type": "CafeOrCoffeeShop",
       "@id": `${SITE_URL}/gbrick/info#cafe`,
       name: "지브릭커피",
       alternateName: ["GBRICK Coffee", "G.BRICK COFFEE", "지브릭 커피"],
@@ -74,7 +79,7 @@ const gbrickJsonLd = {
         addressLocality: "은평구",
         addressRegion: "서울특별시",
         addressCountry: "KR",
-        postalCode: "03356",
+        postalCode: GBRICK_BRAND.address.postalCode,
       },
       geo: {
         "@type": "GeoCoordinates",
@@ -83,76 +88,27 @@ const gbrickJsonLd = {
         longitude: 126.9208,
       },
       servesCuisine: ["Coffee", "Specialty Coffee", "Korean Dessert", "Bakery"],
-      priceRange: "₩2,900–₩12,000",
+      priceRange: GBRICK_PRICE_RANGE,
       sameAs: [
         GBRICK_BRAND.social.instagram,
         GBRICK_BRAND.social.youtube,
         GBRICK_BRAND.social.tiktok,
       ],
-      hasMap: "https://map.naver.com/p/search/지브릭커피",
+      hasMap: [GBRICK_BRAND.maps.google, GBRICK_BRAND.maps.naver],
       hasMenu: {
         "@type": "Menu",
         hasMenuSection: [
-          {
+          ...GBRICK_BRAND.menu.map((sec) => ({
             "@type": "MenuSection",
-            name: "커피",
-            hasMenuItem: [
-              {
-                "@type": "MenuItem",
-                name: "아메리카노 (스페셜티)",
-                description:
-                  "스페셜티 원두로 만드는 고소한 맛의 아메리카노. 핫·아이스 모두 제공. 디카페인 변경 +₩500.",
-                offers: { "@type": "Offer", price: "3500", priceCurrency: "KRW" },
-              },
-              {
-                "@type": "MenuItem",
-                name: "아메리카노 (예가체프)",
-                description:
-                  "이디오피아 예가체프 원두로 만드는 과일 산미의 아메리카노. 핫·아이스 모두 제공. 디카페인 변경 +₩500.",
-                offers: { "@type": "Offer", price: "3500", priceCurrency: "KRW" },
-              },
-            ],
-          },
-          {
-            "@type": "MenuSection",
-            name: "과일 음료",
-            hasMenuItem: [
-              {
-                "@type": "MenuItem",
-                name: "수제 에이드 자몽",
-                description:
-                  "직접 만든 수제청에 후지산 탄산수를 더한 아이스 자몽 에이드. 아이스만 제공.",
-                offers: { "@type": "Offer", price: "5500", priceCurrency: "KRW" },
-              },
-              {
-                "@type": "MenuItem",
-                name: "수제티 생자몽",
-                description: "생자몽으로 만든 수제 티. 핫·아이스 모두 제공.",
-                offers: { "@type": "Offer", price: "6000", priceCurrency: "KRW" },
-              },
-            ],
-          },
-          {
-            "@type": "MenuSection",
-            name: "계절 한정",
-            hasMenuItem: [
-              {
-                "@type": "MenuItem",
-                name: "뱅쇼 (겨울 한정)",
-                description:
-                  "레드와인과 과일을 베이스로 한 무알콜 따뜻한 음료. 겨울 시즌 한정. 핫만 제공.",
-                suitableForDiet: "https://schema.org/AlcoholFree",
-                offers: { "@type": "Offer", price: "7800", priceCurrency: "KRW" },
-              },
-              {
-                "@type": "MenuItem",
-                name: "수제 팥빙수 (여름 한정)",
-                description:
-                  "직접 만든 팥, 인절미, 우유얼음으로 만든 하절기 한정 빙수.",
-                offers: { "@type": "Offer", price: "12000", priceCurrency: "KRW" },
-              },
-            ],
-          },
+            name: sec.section,
+            hasMenuItem: sec.items.map((it) => ({
+              "@type": "MenuItem",
+              name: it.name,
+              description: it.note,
+              ...("alcoholFree" in it && it.alcoholFree && { suitableForDiet: "https://schema.org/AlcoholFree" }),
+              offers: { "@type": "Offer", price: String(it.price), priceCurrency: "KRW" },
+            })),
+          })),
           {
             "@type": "MenuSection",
             name: "베이커리·디저트",
@@ -322,7 +278,7 @@ export const metadata: Metadata = {
     "은평뉴타운 조용한 카페", "어르신 동반 카페 은평", "은평구 접근성 좋은 카페",
     "은평 베이글 카페", "은평뉴타운 디저트 카페", "은평 단체 커피 주문", "은평뉴타운 커피 배달",
   ],
-  alternates: { canonical: "/gbrick/info" },
+  alternates: { canonical: "/gbrick/info", languages: { ko: "/gbrick/info", en: "/gbrick/info/en" } },
   openGraph: {
     type: "website",
     locale: "ko_KR",
@@ -349,29 +305,10 @@ export const metadata: Metadata = {
 };
 
 // ── 메뉴 카드 데이터 ────────────────────────────────────────────────────────
-const MENU_ITEMS = [
-  {
-    section: "커피",
-    items: [
-      { name: "아메리카노 (스페셜티)", price: "₩3,500", note: "고소한 맛 · 핫/아이스", seasonal: null },
-      { name: "아메리카노 (예가체프)", price: "₩3,500", note: "과일 산미 · 핫/아이스", seasonal: null },
-    ],
-  },
-  {
-    section: "과일 음료",
-    items: [
-      { name: "수제 에이드 자몽", price: "₩5,500", note: "수제청 + 후지산 탄산수 · 아이스", seasonal: null },
-      { name: "수제티 생자몽", price: "₩6,000", note: "생자몽 수제티 · 핫/아이스", seasonal: null },
-    ],
-  },
-  {
-    section: "계절 한정",
-    items: [
-      { name: "뱅쇼", price: "₩7,800", note: "무알콜 · 핫만 · 겨울 한정", seasonal: "winter" },
-      { name: "수제 팥빙수", price: "₩12,000", note: "직접 만든 팥·인절미·우유얼음 · 여름 한정", seasonal: "summer" },
-    ],
-  },
-];
+const MENU_ITEMS = GBRICK_BRAND.menu.map((sec) => ({
+  section: sec.section,
+  items: sec.items.map((it) => ({ name: it.name, price: won(it.price), note: it.note })),
+}));
 
 // ── FAQ 데이터 (방문객용) ────────────────────────────────────────────────────
 const VISITOR_FAQ = [
@@ -411,7 +348,7 @@ export default function GBrickPage() {
     <>
       <Header />
       <main>
-        {/* JSON-LD: FoodEstablishment + FAQPage */}
+        {/* JSON-LD: CafeOrCoffeeShop + FAQPage */}
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(gbrickJsonLd) }}
@@ -443,12 +380,20 @@ export default function GBrickPage() {
             </address>
             <div className="mt-8 flex flex-wrap gap-3">
               <a
-                href={`https://map.naver.com/p/search/${encodeURIComponent("지브릭커피")}`}
+                href={GBRICK_BRAND.maps.naver}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-semibold text-stone-950 hover:bg-amber-300"
               >
                 네이버 지도 보기
+              </a>
+              <a
+                href={GBRICK_BRAND.maps.google}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="rounded-full border border-stone-600 px-5 py-2.5 text-sm font-semibold text-stone-200 hover:border-stone-400"
+              >
+                Google 지도
               </a>
               <a
                 href={GBRICK_BRAND.social.instagram}
@@ -457,6 +402,14 @@ export default function GBrickPage() {
                 className="rounded-full border border-stone-600 px-5 py-2.5 text-sm font-semibold text-stone-200 hover:border-stone-400"
               >
                 Instagram
+              </a>
+              <a
+                href="/gbrick/info/en"
+                hrefLang="en"
+                lang="en"
+                className="rounded-full border border-stone-600 px-5 py-2.5 text-sm font-semibold text-stone-200 hover:border-stone-400"
+              >
+                English
               </a>
             </div>
           </div>
@@ -467,7 +420,7 @@ export default function GBrickPage() {
           <div className="container-px mx-auto max-w-4xl">
             <h2 className="text-2xl font-bold sm:text-3xl">메뉴</h2>
             <p className="mt-2 text-[15px] text-muted-foreground">
-              스페셜티 원두 커피, 수제 과일 음료, 계절 한정 메뉴, 베이커리·디저트를 제공합니다.
+              스페셜티 원두 커피, 수제 과일 음료, 붕어빵, 계절 한정 메뉴, 베이커리·디저트를 제공합니다.
             </p>
             {MENU_ITEMS.map((section) => (
               <div key={section.section} className="mt-10">
@@ -631,7 +584,7 @@ export default function GBrickPage() {
                 </address>
                 <div className="mt-4 flex flex-wrap gap-3">
                   <a
-                    href={`https://map.naver.com/p/search/${encodeURIComponent("지브릭커피")}`}
+                    href={GBRICK_BRAND.maps.naver}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-semibold text-accent hover:underline"
@@ -639,12 +592,20 @@ export default function GBrickPage() {
                     네이버 지도 →
                   </a>
                   <a
-                    href={`https://map.kakao.com/link/search/${encodeURIComponent("지브릭커피")}`}
+                    href={GBRICK_BRAND.maps.kakao}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-sm font-semibold text-accent hover:underline"
                   >
                     카카오맵 →
+                  </a>
+                  <a
+                    href={GBRICK_BRAND.maps.google}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-sm font-semibold text-accent hover:underline"
+                  >
+                    Google 지도 →
                   </a>
                 </div>
               </div>

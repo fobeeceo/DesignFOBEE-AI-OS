@@ -23,6 +23,7 @@ export function GET() {
 ## 지브릭커피 (GBRICK Coffee)
 
 - [${GBRICK_BRAND.nameKo} 매장 안내](${SITE_URL}/gbrick/info): 위치, 메뉴와 가격, 베이커리, 단체 주문, 자주 묻는 질문
+- [${GBRICK_BRAND.nameEn} — English guide](${SITE_URL}/gbrick/info/en): address in English and Korean, hours, menu and prices, FAQ
 - [가맹 상담](${SITE_URL}/franchise): 창업 비용, 계약 조건, 가맹 절차
 
 ## 디자인포비

@@ -38,6 +38,26 @@ export const GBRICK_BRAND = {
     road: "서울 은평구 연서로48길 12",
     detail: "제각말푸르지오 5단지 상가 101호",
     full: "서울 은평구 연서로48길 12, 제각말푸르지오 5단지 상가 101호",
+    /** 기존 /gbrick/info JSON-LD 값에서 옮김 */
+    postalCode: "03356",
+    /**
+     * 영문 주소 — 도로명 주소의 표준 로마자 표기. "101호"는 101동이 아니라 상가 101호(1층)다.
+     * (2026-12-16 외부 지시서의 "1F, Bldg 101"은 잘못된 표기라 쓰지 않았다)
+     */
+    en: {
+      street: "Unit 101 (1F), Jegakmal Prugio Complex 5 Shopping Arcade, 12 Yeonseo-ro 48-gil",
+      locality: "Eunpyeong-gu",
+      region: "Seoul",
+    },
+  },
+  /**
+   * 지도 링크. 네이버·카카오는 기존 페이지 값, 구글은 공식 Maps URL 형식의 검색 링크(2026-12-16 대표 지시).
+   * 구글 비즈니스 프로필 고유 주소를 받으면 google을 그 주소로 바꾸고 JSON-LD sameAs에도 넣는다.
+   */
+  maps: {
+    naver: `https://map.naver.com/p/search/${encodeURIComponent("지브릭커피")}`,
+    kakao: `https://map.kakao.com/link/search/${encodeURIComponent("지브릭커피")}`,
+    google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("지브릭커피 서울 은평구 연서로48길 12")}`,
   },
   /**
    * 아메리카노 2종 — 고객이 원두 선택. 2026-11-04 대표 결정으로 분리 확정.
@@ -58,23 +78,64 @@ export const GBRICK_BRAND = {
    * 대표 제공 제품 사양 2026-11-18)이라 "수제"·"직접 굽는"이라고 쓰지 않는다.
    */
   bakery: [
-    { name: "플레인 베이글", price: 2900 },
-    { name: "어니언 베이글", price: 3200 },
-    { name: "블루베리 베이글", price: 3600 },
-    { name: "아시아고 치즈 베이글", price: 3900 },
-    { name: "스콘", price: 2900, dailyBaked: true },
-    { name: "크랜베리 스콘", price: 2900, dailyBaked: true },
-    { name: "팥빵", price: 3900, dailyBaked: true },
-    { name: "에그타르트", price: 2900 },
-    { name: "황치즈 르뱅쿠키", price: 3900, dailyBaked: true },
-    { name: "초코칩 르뱅쿠키", price: 3900, dailyBaked: true },
-    { name: "레드벨벳 르뱅쿠키", price: 3900, dailyBaked: true },
-    { name: "마카다미아 르뱅쿠키", price: 4500, dailyBaked: true },
-    { name: "허니브레드", price: 6500 },
-    { name: "갈릭브레드", price: 6500 },
-    { name: "크로크무슈", price: 6000 },
-    { name: "인절미토스트", price: 6000 },
-    { name: "햄치즈토스트", price: 6000 },
+    { name: "플레인 베이글", nameEn: "Plain Bagel", price: 2900 },
+    { name: "어니언 베이글", nameEn: "Onion Bagel", price: 3200 },
+    { name: "블루베리 베이글", nameEn: "Blueberry Bagel", price: 3600 },
+    { name: "아시아고 치즈 베이글", nameEn: "Asiago Cheese Bagel", price: 3900 },
+    { name: "스콘", nameEn: "Scone", price: 2900, dailyBaked: true },
+    { name: "크랜베리 스콘", nameEn: "Cranberry Scone", price: 2900, dailyBaked: true },
+    { name: "팥빵", nameEn: "Red Bean Bread", price: 3900, dailyBaked: true },
+    { name: "에그타르트", nameEn: "Egg Tart", price: 2900 },
+    { name: "황치즈 르뱅쿠키", nameEn: "Cheddar Cheese Levain Cookie", price: 3900, dailyBaked: true },
+    { name: "초코칩 르뱅쿠키", nameEn: "Chocolate Chip Levain Cookie", price: 3900, dailyBaked: true },
+    { name: "레드벨벳 르뱅쿠키", nameEn: "Red Velvet Levain Cookie", price: 3900, dailyBaked: true },
+    { name: "마카다미아 르뱅쿠키", nameEn: "Macadamia Levain Cookie", price: 4500, dailyBaked: true },
+    { name: "허니브레드", nameEn: "Honey Bread", price: 6500 },
+    { name: "갈릭브레드", nameEn: "Garlic Bread", price: 6500 },
+    { name: "크로크무슈", nameEn: "Croque Monsieur", price: 6000 },
+    { name: "인절미토스트", nameEn: "Injeolmi (Roasted Soybean Powder) Toast", price: 6000 },
+    { name: "햄치즈토스트", nameEn: "Ham & Cheese Toast", price: 6000 },
+  ],
+  /**
+   * 음료·간식 메뉴 (베이커리 제외). /gbrick/info 메뉴 카드·JSON-LD와 /gbrick/info/en이 모두 이 값을 쓴다.
+   * 출처: 커피·과일 음료·계절 메뉴는 기존 /gbrick/info 공개값(대표 확인 2026-11-04·11-17)을 옮긴 것.
+   * 붕어빵은 주문 앱 메뉴에서 확인(2026-12-16): 1개 1,200원, 6개 세트 6,500원, 팥·슈크림 중 선택.
+   * ⚠️ 판매 시기(겨울 한정 여부)는 대표 미확인이라 쓰지 않는다. 3개 묶음·딸기 말차 라떼는 주문 앱에 없어 넣지 않았다.
+   * ⚠️ 주문 앱의 자몽 음료 가격(에이드 4,500원·자몽티 5,000원)이 아래 값과 다르다 — 대표 확인 대기 (2026-12-16).
+   */
+  menu: [
+    {
+      section: "커피",
+      sectionEn: "Coffee",
+      items: [
+        { name: "아메리카노 (스페셜티)", nameEn: "Americano (Specialty beans)", price: 3500, note: "고소한 맛 · 핫/아이스", noteEn: "Nutty, full-bodied · hot or iced" },
+        { name: "아메리카노 (예가체프)", nameEn: "Americano (Ethiopia Yirgacheffe)", price: 3500, note: "과일 산미 · 핫/아이스", noteEn: "Fruity acidity · hot or iced" },
+      ],
+    },
+    {
+      section: "과일 음료",
+      sectionEn: "Fruit Drinks",
+      items: [
+        { name: "수제 에이드 자몽", nameEn: "Homemade Grapefruit Ade", price: 5500, note: "수제청 + 후지산 탄산수 · 아이스", noteEn: "House-made grapefruit syrup with sparkling water · iced only" },
+        { name: "수제티 생자몽", nameEn: "Fresh Grapefruit Tea", price: 6000, note: "생자몽 수제티 · 핫/아이스", noteEn: "Made with fresh grapefruit · hot or iced" },
+      ],
+    },
+    {
+      section: "붕어빵",
+      sectionEn: "Bungeoppang (Korean fish-shaped pastry)",
+      items: [
+        { name: "붕어빵 1개", nameEn: "Bungeoppang (1 piece)", price: 1200, note: "팥 또는 슈크림", noteEn: "Sweet red bean or custard cream filling" },
+        { name: "붕어빵 6개 세트", nameEn: "Bungeoppang Set (6 pieces)", price: 6500, note: "팥 또는 슈크림", noteEn: "Sweet red bean or custard cream filling" },
+      ],
+    },
+    {
+      section: "계절 한정",
+      sectionEn: "Seasonal",
+      items: [
+        { name: "뱅쇼", nameEn: "Vin Chaud (alcohol-free)", price: 7800, note: "무알콜 · 핫만 · 겨울 한정", noteEn: "Alcohol-free mulled wine-style drink · hot only · winter only", alcoholFree: true },
+        { name: "수제 팥빙수", nameEn: "Homemade Patbingsu (Red Bean Shaved Ice)", price: 12000, note: "직접 만든 팥·인절미·우유얼음 · 여름 한정", noteEn: "House-made red bean, injeolmi rice cake, milk ice · summer only" },
+      ],
+    },
   ],
   /** 단체 주문·배달 (대표 확인 2026-11-17). */
   groupOrder: {
@@ -112,6 +173,10 @@ export const GBRICK_BRAND = {
   /** 대표가 아직 확인하지 않은 항목 — 값을 넣지 않는다. */
   unconfirmed: ["주차 조건", "한옥마을까지 도보 시간"],
 } as const;
+
+/** 지브릭커피 가격대 — 메뉴·베이커리 가격에서 자동 계산 (§14-A ① 하드코딩 금지) */
+const GBRICK_PRICES = [...GBRICK_BRAND.menu.flatMap((sec) => sec.items.map((it) => it.price)), ...GBRICK_BRAND.bakery.map((b) => b.price)];
+export const GBRICK_PRICE_RANGE = `₩${Math.min(...GBRICK_PRICES).toLocaleString("ko-KR")}–₩${Math.max(...GBRICK_PRICES).toLocaleString("ko-KR")}`;
 
 /**
  * 누적 시공 프로젝트 수 — 업무지명원 시공사례 기준(대표 확인 2026-07-31).

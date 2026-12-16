@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { GBRICK_BRAND } from "./profile";
+import { GBRICK_BRAND, GBRICK_PRICE_RANGE } from "./profile";
 
 describe("GBRICK_BRAND (대표 확인 2026-10-26, 2026-11-04 갱신)", () => {
   it("브랜드명·주소·원두·주요 메뉴가 대표 확인값과 같다", () => {
@@ -77,5 +77,30 @@ describe("GBRICK_BRAND (대표 확인 2026-10-26, 2026-11-04 갱신)", () => {
       expect.arrayContaining(["주차 조건", "한옥마을까지 도보 시간"]),
     );
     expect([...GBRICK_BRAND.unconfirmed]).not.toContain("전화번호");
+  });
+
+  it("음료·간식 메뉴는 한 곳에서 관리하고, 주문 앱에서 확인된 값만 넣는다 (2026-12-16)", () => {
+    const items: { name: string; nameEn: string; price: number }[] = GBRICK_BRAND.menu.flatMap((sec) => [...sec.items]);
+    const price = (n: string) => items.find((m) => m.name === n)?.price;
+    expect(price("붕어빵 1개")).toBe(1200);
+    expect(price("붕어빵 6개 세트")).toBe(6500);
+    expect(price("아메리카노 (스페셜티)")).toBe(3500);
+    expect(price("뱅쇼")).toBe(7800);
+    // 주문 앱에 없는 메뉴·묶음은 넣지 않는다
+    expect(items.some((m) => m.name.includes("말차"))).toBe(false);
+    expect(items.some((m) => m.name.includes("3개"))).toBe(false);
+    // 모든 메뉴에 영문 이름이 있다
+    expect(items.every((m) => m.nameEn.length > 0)).toBe(true);
+    expect(GBRICK_BRAND.bakery.every((b) => b.nameEn.length > 0)).toBe(true);
+  });
+
+  it("영문 주소는 상가 101호(1층)이고 101동이 아니다", () => {
+    expect(GBRICK_BRAND.address.en.street).toContain("Unit 101 (1F)");
+    expect(GBRICK_BRAND.address.en.street).toContain("12 Yeonseo-ro 48-gil");
+    expect(GBRICK_BRAND.address.en.street).not.toMatch(/Bldg/i);
+  });
+
+  it("가격대는 메뉴·베이커리 가격에서 자동 계산된다", () => {
+    expect(GBRICK_PRICE_RANGE).toBe("₩1,200–₩12,000");
   });
 });
