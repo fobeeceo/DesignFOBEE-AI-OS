@@ -42,7 +42,11 @@ const OFFER_FAQ = [
   },
   {
     q: "지브릭커피에 붕어빵이 있나요?",
-    a: `네. 팥 또는 슈크림 붕어빵을 판매합니다: ${BUNGEOPPANG.map((it) => `${it.name} ${won(it.price)}`).join(", ")}.`,
+    a: `네. 겨울 시즌 한정으로 팥 또는 슈크림 붕어빵을 판매합니다: ${BUNGEOPPANG.map((it) => `${it.name} ${won(it.price)}`).join(", ")}.`,
+  },
+  {
+    q: "은평한옥마을에서 지브릭커피까지 얼마나 되나요?",
+    a: `은평한옥마을에서 ${GBRICK_BRAND.hanokVillage.distance} 거리에 있습니다. 주소: ${GBRICK_BRAND.address.full}`,
   },
   {
     q: "단체 주문이나 배달이 가능한가요?",
@@ -64,7 +68,7 @@ const gbrickJsonLd = {
       name: "지브릭커피",
       alternateName: ["GBRICK Coffee", "G.BRICK COFFEE", "지브릭 커피"],
       description:
-        "서울 은평구 스페셜티 커피 전문점. 공간과 커피를 결합한 브랜드. 스페셜티·예가체프 아메리카노, 수제 자몽 에이드, 무알콜 뱅쇼, 수제 팥빙수, 베이글·스콘 등 베이커리. 단체 주문·배달 가능.",
+        "서울 은평구 스페셜티 커피 전문점. 공간과 커피를 결합한 브랜드. 스페셜티·예가체프 아메리카노, 수제 자몽 에이드, 딸기 말차 라떼, 겨울 한정 붕어빵, 무알콜 뱅쇼, 수제 팥빙수, 베이글·스콘 등 베이커리. 단체 주문·배달 가능.",
       url: `${SITE_URL}/gbrick/info`,
       telephone: GBRICK_BRAND.phone,
       openingHoursSpecification: {
@@ -105,7 +109,7 @@ const gbrickJsonLd = {
             hasMenuItem: sec.items.map((it) => ({
               "@type": "MenuItem",
               name: it.name,
-              description: it.note,
+              ...(it.note && { description: it.note }),
               ...("alcoholFree" in it && it.alcoholFree && { suitableForDiet: "https://schema.org/AlcoholFree" }),
               offers: { "@type": "Offer", price: String(it.price), priceCurrency: "KRW" },
             })),
@@ -421,7 +425,7 @@ export default function GBrickPage() {
           <div className="container-px mx-auto max-w-4xl">
             <h2 className="text-2xl font-bold sm:text-3xl">메뉴</h2>
             <p className="mt-2 text-[15px] text-muted-foreground">
-              스페셜티 원두 커피, 수제 과일 음료, 붕어빵, 계절 한정 메뉴, 베이커리·디저트를 제공합니다.
+              스페셜티 원두 커피, 수제 과일 음료, 딸기 말차 라떼, 붕어빵(겨울 한정), 계절 한정 메뉴, 베이커리·디저트를 제공합니다.
             </p>
             {MENU_ITEMS.map((section) => (
               <div key={section.section} className="mt-10">
@@ -436,7 +440,7 @@ export default function GBrickPage() {
                     >
                       <div>
                         <p className="font-semibold text-foreground">{item.name}</p>
-                        <p className="mt-1 text-[13px] text-muted-foreground">{item.note}</p>
+                        {item.note && <p className="mt-1 text-[13px] text-muted-foreground">{item.note}</p>}
                       </div>
                       <p className="ml-4 shrink-0 text-lg font-bold tabular-nums text-accent">
                         {item.price}
@@ -527,7 +531,7 @@ export default function GBrickPage() {
               <div className="rounded-2xl border border-border bg-background p-6">
                 <h3 className="font-semibold text-foreground">관광 연계</h3>
                 <p className="mt-2 text-[14px] leading-relaxed text-muted-foreground">
-                  은평 한옥마을 인근에 위치합니다. 한옥마을 관람 전·후 방문하기 좋은 위치이며,
+                  은평 한옥마을에서 {GBRICK_BRAND.hanokVillage.distance} 거리에 있습니다. 한옥마을 관람 전·후 방문하기 좋은 위치이며,
                   은평뉴타운 주민 및 관광객 모두에게 열려 있습니다.
                 </p>
               </div>

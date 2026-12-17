@@ -17,8 +17,8 @@ import { Footer } from "@/components/layout/Footer";
  * 목적: 외국인 관광객이 영어로 검색하거나 ChatGPT·Gemini에 영어로 물을 때 답변 출처가 되도록 한다
  * (대표 지시 2026-12-16). 한국어 페이지(/gbrick/info)와 같은 사실만 쓴다 — 모든 값은 GBRICK_BRAND(SSOT)에서 온다.
  *
- * 쓰지 않은 것 (대표 미확인, §0-2 원칙 2): 한옥마을까지 거리·도보 시간, 매장 평수, "대기 줄 없음",
- * 북한산·진관사 인접 표현, "본점" 표기, 붕어빵 판매 시기, 딸기 말차 라떼.
+ * 쓰지 않은 것 (대표 미확인, §0-2 원칙 2): 한옥마을까지 도보 시간, 매장 평수, "대기 줄 없음",
+ * 북한산·진관사 인접 표현, "본점" 표기.
  */
 
 const won = (n: number) => `₩${n.toLocaleString("en-US")}`;
@@ -39,7 +39,7 @@ const FAQ_EN = [
   },
   {
     q: "Where is GBRICK Coffee?",
-    a: `${ADDRESS_EN}. In Korean: ${GBRICK_BRAND.address.full}. It is in Eunpyeong New Town, near Eunpyeong Hanok Village, on the ground floor of an apartment complex shopping arcade.`,
+    a: `${ADDRESS_EN}. In Korean: ${GBRICK_BRAND.address.full}. It is in Eunpyeong New Town, ${GBRICK_BRAND.hanokVillage.distanceEn} from Eunpyeong Hanok Village, on the ground floor of an apartment complex shopping arcade.`,
   },
   {
     q: "Can I choose the coffee beans for my Americano?",
@@ -51,7 +51,7 @@ const FAQ_EN = [
   },
   {
     q: "Do you sell bungeoppang (Korean fish-shaped pastry)?",
-    a: `Yes, with sweet red bean or custard cream filling: ${BUNGEOPPANG.map((it) => `${it.nameEn} ${won(it.price)}`).join(", ")}.`,
+    a: `Yes, in winter only, with sweet red bean or custard cream filling: ${BUNGEOPPANG.map((it) => `${it.nameEn} ${won(it.price)}`).join(", ")}.`,
   },
   {
     q: "Is the vin chaud alcoholic?",
@@ -80,7 +80,7 @@ const jsonLd = {
       name: GBRICK_BRAND.nameEn,
       alternateName: [GBRICK_BRAND.nameKo, "G.BRICK COFFEE"],
       description:
-        "Specialty coffee cafe in Eunpyeong-gu, Seoul, near Eunpyeong Hanok Village. Americano with a choice of specialty or Ethiopia Yirgacheffe beans, homemade grapefruit drinks, bungeoppang, alcohol-free vin chaud (winter), patbingsu (summer), and scones and levain cookies baked in store every morning.",
+        "Specialty coffee cafe in Eunpyeong-gu, Seoul, near Eunpyeong Hanok Village. Americano with a choice of specialty or Ethiopia Yirgacheffe beans, homemade grapefruit drinks, strawberry matcha latte, bungeoppang (winter), alcohol-free vin chaud (winter), patbingsu (summer), and scones and levain cookies baked in store every morning.",
       url: `${SITE_URL}/gbrick/info/en`,
       telephone: PHONE_INTL,
       openingHoursSpecification: {
@@ -112,7 +112,7 @@ const jsonLd = {
             hasMenuItem: sec.items.map((it) => ({
               "@type": "MenuItem",
               name: it.nameEn,
-              description: it.noteEn,
+              ...(it.noteEn && { description: it.noteEn }),
               ...("alcoholFree" in it && it.alcoholFree && { suitableForDiet: "https://schema.org/AlcoholFree" }),
               offers: { "@type": "Offer", price: String(it.price), priceCurrency: "KRW" },
             })),
@@ -198,8 +198,8 @@ export default function GBrickInfoEnPage() {
               </span>
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-stone-300">
-              Specialty coffee, homemade grapefruit drinks, bungeoppang and freshly baked scones in Eunpyeong New
-              Town, near Eunpyeong Hanok Village. Open at the same location for {yearsSince(GBRICK_FOUNDED_YEAR)} years.
+              Specialty coffee, homemade grapefruit drinks, bungeoppang (winter) and freshly baked scones in Eunpyeong
+              New Town, {GBRICK_BRAND.hanokVillage.distanceEn} from Eunpyeong Hanok Village. Open at the same location for {yearsSince(GBRICK_FOUNDED_YEAR)} years.
             </p>
             <address className="mt-6 not-italic text-[15px] text-stone-400">
               <p>{ADDRESS_EN}</p>
@@ -243,7 +243,7 @@ export default function GBrickInfoEnPage() {
                       <div>
                         <p className="font-semibold text-foreground">{it.nameEn}</p>
                         <p className="mt-0.5 text-[15px] text-muted-foreground" lang="ko">{it.name}</p>
-                        <p className="mt-1 text-[15px] text-muted-foreground">{it.noteEn}</p>
+                        {it.noteEn && <p className="mt-1 text-[15px] text-muted-foreground">{it.noteEn}</p>}
                       </div>
                       <p className="ml-4 shrink-0 text-lg font-bold tabular-nums text-accent">{won(it.price)}</p>
                     </div>

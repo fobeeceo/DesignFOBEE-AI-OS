@@ -87,8 +87,13 @@ describe("GBRICK_BRAND (대표 확인 2026-10-26, 2026-11-04 갱신)", () => {
     expect(price("붕어빵 6개 세트")).toBe(6500);
     expect(price("아메리카노 (스페셜티)")).toBe(3500);
     expect(price("뱅쇼")).toBe(7800);
-    // 대표 미확인 메뉴는 넣지 않는다
-    expect(items.some((m) => m.name.includes("말차"))).toBe(false);
+    // 대표 확인 2026-12-17
+    expect(price("딸기 말차 라떼")).toBe(5300);
+    expect(price("수제 에이드 자몽")).toBe(5500);
+    expect(price("수제티 생자몽")).toBe(6000);
+    const bungeoppang = GBRICK_BRAND.menu.find((sec) => sec.section === "붕어빵")!.items;
+    expect(bungeoppang.every((m) => m.note.includes("겨울 한정") && m.noteEn.includes("winter only"))).toBe(true);
+    expect(GBRICK_BRAND.hanokVillage.distance).toBe("약 800m");
     // 모든 메뉴에 영문 이름이 있다
     expect(items.every((m) => m.nameEn.length > 0)).toBe(true);
     expect(GBRICK_BRAND.bakery.every((b) => b.nameEn.length > 0)).toBe(true);
