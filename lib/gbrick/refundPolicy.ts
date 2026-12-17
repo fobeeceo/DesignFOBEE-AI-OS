@@ -3,6 +3,8 @@
  * 대표 제공 2026-12-14 (토스페이먼츠 PG 심사용 지시서). 문구 수정은 대표 승인 후에만 한다.
  * 취소 가능 시점(접수 전 = PENDING)은 `/api/gbrick/orders/[orderId]/cancel` 이 실제로 지키는 기준과 같아야 한다.
  */
+import { TRANSFER_PAYMENT_ENABLED } from "./paymentFlags";
+
 export const GBRICK_SUPPORT = {
   phone: "02-517-1474",
   phoneHref: "tel:0225171474",
@@ -16,6 +18,9 @@ export const GBRICK_SUPPORT = {
  */
 export const CARD_PAYMENT_ENABLED = false;
 
+// 계좌이체 환불 문구는 송금 결제 총 스위치(paymentFlags.ts)에 연동 — 송금 결제를 멈춘 동안은 함께 숨긴다 (대표 지시 2026-12-17)
+
+const TRANSFER_REFUND_ITEM = "계좌이체: 매장에서 확인한 뒤 당일 중에 결제하신 계좌로 환불합니다.";
 const CARD_REFUND_ITEM = "카드·간편결제: 결제 승인 취소로 처리하며, 카드사 영업일 기준 3~5일이 걸립니다.";
 
 export interface RefundSection {
@@ -41,7 +46,7 @@ const REFUND_POLICY_FULL: RefundSection[] = [
     items: [
       "제조된 음료·상품에 하자가 있거나, 주문과 다른 메뉴가 제공되었거나, 이물질이 발견되는 등 매장 책임 사유가 있는 경우에는 100% 즉시 재제조해 드리거나 결제를 취소(환불)해 드립니다.",
       CARD_REFUND_ITEM,
-      "계좌이체: 매장에서 확인한 뒤 당일 중에 결제하신 계좌로 환불합니다.",
+      TRANSFER_REFUND_ITEM,
     ],
   },
   {
@@ -55,5 +60,5 @@ const REFUND_POLICY_FULL: RefundSection[] = [
 
 export const REFUND_POLICY: RefundSection[] = REFUND_POLICY_FULL.map((sec) => ({
   ...sec,
-  items: sec.items.filter((t) => CARD_PAYMENT_ENABLED || t !== CARD_REFUND_ITEM),
+  items: sec.items.filter((t) => (CARD_PAYMENT_ENABLED || t !== CARD_REFUND_ITEM) && (TRANSFER_PAYMENT_ENABLED || t !== TRANSFER_REFUND_ITEM)),
 }));

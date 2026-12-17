@@ -3,6 +3,7 @@ import { Header } from "@/components/layout/Header";
 import { Footer } from "@/components/layout/Footer";
 import { SectionHeading } from "@/components/ui/section-heading";
 import { COMPANY } from "@/lib/company/profile";
+import { TRANSFER_PAYMENT_ENABLED } from "@/lib/gbrick/paymentFlags";
 
 export const metadata: Metadata = {
   title: "개인정보처리방침",
@@ -66,7 +67,8 @@ const APP_SECTIONS: Section[] = [
     body: [
       "회원(카카오·네이버 로그인) 이용 시: 로그인 수단(카카오 또는 네이버), 해당 서비스가 부여한 회원 고유번호, 닉네임(카카오) 또는 이름(네이버)",
       "주문 시(회원·비회원 공통): 주문번호, 주문 매장, 주문 메뉴·옵션, 결제 예정 금액, 주문 시각·상태, 성함(픽업 이름), 연락처(휴대전화번호), 요청사항(선택)",
-      "송금 결제를 쓰는 매장: 손님이 '입금 완료했어요'를 눌렀다는 사실. 계좌이체·카카오페이 송금은 해당 매장 사업자의 계좌로 직접 이루어지며, 회사는 손님의 계좌·카드 정보를 입력받거나 저장하지 않습니다.",
+      // 송금 결제 임시 중단 동안(paymentFlags.ts)은 이 문단을 보여주지 않는다
+      ...(TRANSFER_PAYMENT_ENABLED ? ["송금 결제를 쓰는 매장: 손님이 '입금 완료했어요'를 눌렀다는 사실. 계좌이체·카카오페이 송금은 해당 매장 사업자의 계좌로 직접 이루어지며, 회사는 손님의 계좌·카드 정보를 입력받거나 저장하지 않습니다."] : []),
       "주문 상태 알림을 받는 경우: 브라우저(웹 푸시) 알림 구독 정보(알림을 보내기 위한 기기·브라우저 식별 주소)",
       "함께오더 이용 시: 참여자가 입력한 이름(최대 10자)과 담은 메뉴. 주문하기 전까지 임시로 보관하며, 주문하면 이름이 주문 메모에 함께 기록됩니다.",
       "자동 수집: 로그인 상태 유지용 쿠키(gbrick_member, 최대 60일)",
@@ -77,7 +79,7 @@ const APP_SECTIONS: Section[] = [
     title: "2. 개인정보의 수집·이용 목적",
     body: [
       "회원 식별과 로그인, 본인의 주문 내역 제공",
-      "주문 접수, 매장의 주문 확인·조리·픽업 안내(송금 결제 매장은 입금 확인 포함)",
+      TRANSFER_PAYMENT_ENABLED ? "주문 접수, 매장의 주문 확인·조리·픽업 안내(송금 결제 매장은 입금 확인 포함)" : "주문 접수, 매장의 주문 확인·조리·픽업 안내",
       "함께오더(여럿이 한 번에 주문)에서 참여자별 메뉴 확인과 방장의 일괄 주문",
       "주문 상태(접수·준비 완료·취소) 알림",
       "문의 대응, 비정상적인 반복 주문 방지",

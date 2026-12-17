@@ -6,13 +6,9 @@
 //
 // 계좌번호·링크는 손님이 입금할 곳이라 틀리면 돈이 다른 곳으로 간다 → 채운 뒤 반드시 본인 폰으로 한 번 송금 테스트(소액)할 것.
 
-/**
- * 송금 결제(계좌이체·카카오페이) 총 스위치 — 대표 지시 2026-12-17.
- * false 이면 어느 지점에서도 계좌·카카오페이 정보가 화면·API 에 나가지 않고 전부 "매장 현장 결제"로 안내된다.
- * 계좌 노출을 이용한 통장 묶기(악용) 예방용 임시 중단이다. 코드·설정은 지우지 않았다.
- * 토스페이먼츠 PG 연동이 끝나기 전에는 true 로 되돌리지 않는다.
- */
-export const TRANSFER_PAYMENT_ENABLED = false;
+// 총 스위치는 paymentFlags.ts 에 있다(문구 페이지가 계좌 데이터 없이 읽도록 분리). 기존 import 호환을 위해 다시 내보낸다.
+import { TRANSFER_PAYMENT_ENABLED } from "./paymentFlags";
+export { TRANSFER_PAYMENT_ENABLED };
 
 export interface StorePaymentConfig {
   /** 은행명 (예: "국민은행") */
