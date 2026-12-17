@@ -51,13 +51,13 @@ export const GBRICK_BRAND = {
     },
   },
   /**
-   * 지도 링크. 네이버·카카오는 기존 페이지 값, 구글은 공식 Maps URL 형식의 검색 링크(2026-12-16 대표 지시).
-   * 구글 비즈니스 프로필 고유 주소를 받으면 google을 그 주소로 바꾸고 JSON-LD sameAs에도 넣는다.
+   * 지도 링크. 네이버·카카오는 기존 페이지 값.
+   * google은 대표가 제공한 Google 비즈니스 프로필 공식 링크(2026-12-17) — 화면 버튼·JSON-LD hasMap·sameAs가 함께 쓴다.
    */
   maps: {
     naver: `https://map.naver.com/p/search/${encodeURIComponent("지브릭커피")}`,
     kakao: `https://map.kakao.com/link/search/${encodeURIComponent("지브릭커피")}`,
-    google: `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent("지브릭커피 서울 은평구 연서로48길 12")}`,
+    google: "https://maps.app.goo.gl/He4GZXbai1RzdDWB6",
   },
   /**
    * 아메리카노 2종 — 고객이 원두 선택. 2026-11-04 대표 결정으로 분리 확정.
@@ -99,8 +99,8 @@ export const GBRICK_BRAND = {
   /**
    * 음료·간식 메뉴 (베이커리 제외). /gbrick/info 메뉴 카드·JSON-LD와 /gbrick/info/en이 모두 이 값을 쓴다.
    * 출처: 커피·과일 음료·계절 메뉴는 기존 /gbrick/info 공개값(대표 확인 2026-11-04·11-17)을 옮긴 것.
-   * 붕어빵은 주문 앱 메뉴에서 확인(2026-12-16): 1개 1,200원, 6개 세트 6,500원, 팥·슈크림 중 선택.
-   * ⚠️ 판매 시기(겨울 한정 여부)는 대표 미확인이라 쓰지 않는다. 3개 묶음·딸기 말차 라떼는 주문 앱에 없어 넣지 않았다.
+   * 붕어빵: 1개 1,200원·6개 세트 6,500원은 주문 앱(2026-12-16), 3개 3,500원은 대표 확인(2026-12-17). 팥·슈크림 중 선택.
+   * ⚠️ 판매 시기(겨울 한정 여부)·딸기 말차 라떼는 대표 미확인이라 쓰지 않는다.
    * ⚠️ 주문 앱의 자몽 음료 가격(에이드 4,500원·자몽티 5,000원)이 아래 값과 다르다 — 대표 확인 대기 (2026-12-16).
    */
   menu: [
@@ -125,6 +125,7 @@ export const GBRICK_BRAND = {
       sectionEn: "Bungeoppang (Korean fish-shaped pastry)",
       items: [
         { name: "붕어빵 1개", nameEn: "Bungeoppang (1 piece)", price: 1200, note: "팥 또는 슈크림", noteEn: "Sweet red bean or custard cream filling" },
+        { name: "붕어빵 3개", nameEn: "Bungeoppang (3 pieces)", price: 3500, note: "팥 또는 슈크림", noteEn: "Sweet red bean or custard cream filling" },
         { name: "붕어빵 6개 세트", nameEn: "Bungeoppang Set (6 pieces)", price: 6500, note: "팥 또는 슈크림", noteEn: "Sweet red bean or custard cream filling" },
       ],
     },

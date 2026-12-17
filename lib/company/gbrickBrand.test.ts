@@ -79,16 +79,16 @@ describe("GBRICK_BRAND (대표 확인 2026-10-26, 2026-11-04 갱신)", () => {
     expect([...GBRICK_BRAND.unconfirmed]).not.toContain("전화번호");
   });
 
-  it("음료·간식 메뉴는 한 곳에서 관리하고, 주문 앱에서 확인된 값만 넣는다 (2026-12-16)", () => {
+  it("음료·간식 메뉴는 한 곳에서 관리하고, 확인된 값만 넣는다 (2026-12-16·17)", () => {
     const items: { name: string; nameEn: string; price: number }[] = GBRICK_BRAND.menu.flatMap((sec) => [...sec.items]);
     const price = (n: string) => items.find((m) => m.name === n)?.price;
     expect(price("붕어빵 1개")).toBe(1200);
+    expect(price("붕어빵 3개")).toBe(3500); // 대표 확인 2026-12-17
     expect(price("붕어빵 6개 세트")).toBe(6500);
     expect(price("아메리카노 (스페셜티)")).toBe(3500);
     expect(price("뱅쇼")).toBe(7800);
-    // 주문 앱에 없는 메뉴·묶음은 넣지 않는다
+    // 대표 미확인 메뉴는 넣지 않는다
     expect(items.some((m) => m.name.includes("말차"))).toBe(false);
-    expect(items.some((m) => m.name.includes("3개"))).toBe(false);
     // 모든 메뉴에 영문 이름이 있다
     expect(items.every((m) => m.nameEn.length > 0)).toBe(true);
     expect(GBRICK_BRAND.bakery.every((b) => b.nameEn.length > 0)).toBe(true);

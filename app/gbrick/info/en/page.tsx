@@ -18,7 +18,7 @@ import { Footer } from "@/components/layout/Footer";
  * (대표 지시 2026-12-16). 한국어 페이지(/gbrick/info)와 같은 사실만 쓴다 — 모든 값은 GBRICK_BRAND(SSOT)에서 온다.
  *
  * 쓰지 않은 것 (대표 미확인, §0-2 원칙 2): 한옥마을까지 거리·도보 시간, 매장 평수, "대기 줄 없음",
- * 북한산·진관사 인접 표현, "본점" 표기, 붕어빵 판매 시기, 3개 묶음 가격, 딸기 말차 라떼.
+ * 북한산·진관사 인접 표현, "본점" 표기, 붕어빵 판매 시기, 딸기 말차 라떼.
  */
 
 const won = (n: number) => `₩${n.toLocaleString("en-US")}`;
@@ -100,7 +100,7 @@ const jsonLd = {
       servesCuisine: ["Coffee", "Specialty Coffee", "Korean Dessert", "Bakery"],
       priceRange: GBRICK_PRICE_RANGE,
       currenciesAccepted: "KRW",
-      sameAs: [GBRICK_BRAND.social.instagram, GBRICK_BRAND.social.youtube, GBRICK_BRAND.social.tiktok],
+      sameAs: [GBRICK_BRAND.social.instagram, GBRICK_BRAND.social.youtube, GBRICK_BRAND.social.tiktok, GBRICK_BRAND.maps.google],
       hasMap: [GBRICK_BRAND.maps.google, GBRICK_BRAND.maps.naver],
       hasMenu: {
         "@type": "Menu",

@@ -93,6 +93,7 @@ const gbrickJsonLd = {
         GBRICK_BRAND.social.instagram,
         GBRICK_BRAND.social.youtube,
         GBRICK_BRAND.social.tiktok,
+        GBRICK_BRAND.maps.google,
       ],
       hasMap: [GBRICK_BRAND.maps.google, GBRICK_BRAND.maps.naver],
       hasMenu: {
