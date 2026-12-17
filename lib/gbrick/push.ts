@@ -61,7 +61,7 @@ interface PushOrder { id: string; orderNumber: string; storeId: string; }
 
 // PLACED 는 주문 상태가 아니라 "이 폰이 알림에 등록된 순간" 보내는 접수 확인이다
 const BODIES: Record<string, (num: string) => string> = {
-  PLACED:    num => `주문이 접수되었습니다. 메뉴가 준비되면 알려드릴게요. 주문번호 ${num}`,
+  PLACED:    num => `주문이 접수되었습니다. 매장에서 결제해 주시면 제조를 시작합니다. 주문번호 ${num}`,
   CONFIRMED: num => `매장에서 주문을 확인했습니다. 곧 준비를 시작합니다. 주문번호 ${num}`,
   READY:     num => `주문하신 메뉴가 준비되었습니다. 지금 픽업해 주세요. 주문번호 ${num}`,
   CANCELLED: num => `주문이 취소되었습니다. 매장에 문의해 주세요. 주문번호 ${num}`,

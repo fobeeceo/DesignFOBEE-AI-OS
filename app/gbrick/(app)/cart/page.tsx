@@ -245,10 +245,10 @@ export default function CartPage() {
               )}
             </div>
 
-            {/* 주문자 정보 — 성함은 호명·입금자명, 연락처는 주문 확인 연락용 (주문이 끝나면 파기) */}
+            {/* 주문자 정보 — 성함은 호명, 연락처는 주문 확인 연락용 (주문이 끝나면 파기) */}
             <p className="font-black text-lg text-stone-800 mt-3">주문자 정보</p>
             <div className="bg-white rounded-2xl border border-stone-100 shadow-sm px-4 py-3.5 flex flex-col gap-2">
-              <input type="text" value={pickupName} onChange={e => setPickupName(e.target.value)} maxLength={20} placeholder="성함 (호명·입금자명으로 써요)" aria-label="성함"
+              <input type="text" value={pickupName} onChange={e => setPickupName(e.target.value)} maxLength={20} placeholder="성함 (호명할 때 써요)" aria-label="성함"
                 className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:border-amber-400" style={{ fontSize: 16 }} />
               <input type="tel" inputMode="numeric" autoComplete="tel" value={phone} onChange={e => setPhone(e.target.value)} maxLength={20} placeholder="연락처 (예: 010-1234-5678)" aria-label="연락처"
                 className="w-full px-3 py-2.5 rounded-xl border border-stone-200 text-base focus:outline-none focus:border-amber-400" style={{ fontSize: 16 }} />

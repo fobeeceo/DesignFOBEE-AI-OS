@@ -25,7 +25,7 @@ type Order = {
 };
 
 const STATUS_INFO: Record<string, { label: string; desc: string; icon: string; color: string }> = {
-  PENDING:   { label: "주문 접수", desc: "매장에서 주문을 확인하고 있어요", icon: "🕐", color: "#F59E0B" },
+  PENDING:   { label: "주문 접수", desc: "주문이 접수되었습니다. 매장에서 결제해 주시면 제조를 시작합니다", icon: "🕐", color: "#F59E0B" },
   CONFIRMED: { label: "주문 확인", desc: "매장에서 주문을 확인했어요", icon: "✅", color: "#3B82F6" },
   PREPARING: { label: "제조 중", desc: "음료를 만들고 있어요", icon: "☕", color: "#8B5CF6" },
   READY:     { label: "픽업 준비 완료", desc: "카운터에서 음료를 받아가세요!", icon: "🎉", color: "#10B981" },

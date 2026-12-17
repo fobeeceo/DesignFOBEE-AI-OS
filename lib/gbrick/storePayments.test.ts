@@ -1,5 +1,8 @@
 import { describe, it, expect } from "vitest";
-import { resolveStorePayment, isKakaoPayLink, STORE_PAYMENTS, type StorePaymentConfig } from "./storePayments";
+import { resolveStorePayment as resolveRaw, isKakaoPayLink, STORE_PAYMENTS, TRANSFER_PAYMENT_ENABLED, type StorePaymentConfig } from "./storePayments";
+
+// 총 스위치를 켠 상태로 검증하는 헬퍼 (설정·형식 검증 로직 자체를 계속 테스트한다)
+const resolveStorePayment = (id: string, env?: Record<string, string | undefined>) => resolveRaw(id, env, true);
 
 const dev = { NODE_ENV: "development" };
 const prod = { NODE_ENV: "production" };
@@ -54,4 +57,13 @@ describe("은평 본점 실제 계좌", () => {
   it("다른 지점은 아직 현장 결제 안내", () => {
     for (const id of ["store-002", "store-003", "store-004", "store-005"]) expect(resolveStorePayment(id, { NODE_ENV: "production" })).toBeNull();
   });
+});
+
+describe("송금 결제 임시 중단 스위치 (2026-12-17)", () => {
+  it("기본값은 꺼짐이다", () => { expect(TRANSFER_PAYMENT_ENABLED).toBe(false); });
+  it("꺼져 있으면 실제 계좌가 등록된 은평 본점도 null — 계좌가 어디에도 나가지 않는다", () => {
+    expect(resolveRaw("store-001", { NODE_ENV: "production" })).toBeNull();
+    expect(resolveRaw("store-001", { NODE_ENV: "production" }, false)).toBeNull();
+  });
+  it("샘플 지점도 꺼져 있으면 null", () => { expect(resolveRaw("sample-store-a", { NODE_ENV: "development" })).toBeNull(); });
 });

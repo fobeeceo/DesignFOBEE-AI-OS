@@ -6,6 +6,14 @@
 //
 // 계좌번호·링크는 손님이 입금할 곳이라 틀리면 돈이 다른 곳으로 간다 → 채운 뒤 반드시 본인 폰으로 한 번 송금 테스트(소액)할 것.
 
+/**
+ * 송금 결제(계좌이체·카카오페이) 총 스위치 — 대표 지시 2026-12-17.
+ * false 이면 어느 지점에서도 계좌·카카오페이 정보가 화면·API 에 나가지 않고 전부 "매장 현장 결제"로 안내된다.
+ * 계좌 노출을 이용한 통장 묶기(악용) 예방용 임시 중단이다. 코드·설정은 지우지 않았다.
+ * 토스페이먼츠 PG 연동이 끝나기 전에는 true 로 되돌리지 않는다.
+ */
+export const TRANSFER_PAYMENT_ENABLED = false;
+
 export interface StorePaymentConfig {
   /** 은행명 (예: "국민은행") */
   bankName?: string;
@@ -85,7 +93,8 @@ function validQrImage(v: unknown): string | undefined {
 }
 
 /** 이 지점의 송금 결제 정보. 쓸 수 있는 값이 하나도 없으면 null → 현장 결제 안내로 돌아간다. */
-export function resolveStorePayment(storeId: string, env: Env = process.env): StorePaymentInfo | null {
+export function resolveStorePayment(storeId: string, env: Env = process.env, enabled: boolean = TRANSFER_PAYMENT_ENABLED): StorePaymentInfo | null {
+  if (!enabled) return null; // 송금 결제 임시 중단 — 어떤 지점도 계좌 정보를 내보내지 않는다
   const allowSample = env.NODE_ENV !== "production" || env.GBRICK_ALLOW_SAMPLE_PAYMENTS === "1";
   const cfg = STORE_PAYMENTS[storeId] ?? (allowSample ? SAMPLE_STORE_PAYMENTS[storeId] : undefined);
   if (!cfg) return null;
