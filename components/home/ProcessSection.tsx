@@ -6,7 +6,7 @@ const STEPS = [
   { icon: Camera, title: "사진 업로드", desc: "공간 사진 한 장이면 시작" },
   { icon: ScanSearch, title: "AI 공간 분석", desc: "구조·면적·톤 자동 분석" },
   { icon: Palette, title: "AI 디자인 생성", desc: "맞춤 인테리어 이미지 제안" },
-  { icon: Calculator, title: "AI 예상 견적", desc: "즉시 확인하는 예상 비용" },
+  { icon: Calculator, title: "예상 견적", desc: "디자인 기준 안내, 실측 후 확정" },
   { icon: MessageCircle, title: "전문 상담", desc: "AI 분석 결과로 상담 진행" },
 ];
 

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { Loader2, Sparkles, Wand2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CompareSlider } from "@/components/design/CompareSlider";
-import { EstimateForm } from "@/components/design/EstimateForm";
 import { Input } from "@/components/ui/input";
 import { ROOM_TYPES, STYLES } from "@/prompts/interiorStyles";
 import type { SpacePhoto } from "@/types/project";
@@ -259,7 +258,9 @@ export function DesignStudio({ projectId, photos }: DesignStudioProps) {
           </div>
 
           {/* STEP 7: AI 예상 견적 */}
-          <EstimateForm projectId={projectId} designImageId={result.id} />
+          {/* 예상 견적 금액 표시는 숨김(2026-12-18): prompts/pricing.ts 단가가 임시값이라 실제 고객에게
+              보여줄 수 없다(원칙 2). 실제 시공 단가가 확정되면 EstimateForm을 다시 연결한다.
+              그전까지 견적은 아래 상담 신청에서 담당 디자이너가 안내한다. */}
 
           <div className="flex flex-wrap justify-center gap-3">
             <Button onClick={handleDownload}>고화질 PNG 다운로드</Button>

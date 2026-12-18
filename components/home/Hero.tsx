@@ -43,7 +43,7 @@ export function Hero() {
           style={{ animationDelay: "0.2s" }}
         >
           상업공간·교회·오피스·카페·주거까지 {yearsSince(FOUNDED_YEAR)}년. 이제 AI로 사진 한 장이면
-          공간 분석·디자인 제안·예상 견적을 미리 받아보세요.
+          디자인 제안을 미리 보고, 예상 견적 상담까지 바로 이어갈 수 있습니다.
         </p>
 
         <div className="animate-fade-in-up mt-9 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "0.3s" }}>

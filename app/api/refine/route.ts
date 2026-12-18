@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { GoogleGenAI } from '@google/genai';
 import { getIpUsage, consumeIpUsage, getClientIp } from '@/lib/ipLimit';
 import { logPublicGeneration } from '@/lib/usageLog';
+import { FREE_TRIAL_EXHAUSTED_MESSAGE, getFreeRemaining, getFreeUsed, setFreeUsed } from '@/lib/freeTrial';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -48,6 +49,13 @@ export async function POST(req: NextRequest) {
     }
 
     const isDemoMode = !byokKey;
+    // 무료 체험 횟수는 서버(HttpOnly 쿠키)가 센다 — 브라우저 값은 믿지 않는다.
+    if (isDemoMode && getFreeRemaining(req) <= 0) {
+      return NextResponse.json(
+        { error: FREE_TRIAL_EXHAUSTED_MESSAGE, code: 'FREE_LIMIT_EXCEEDED', remainingFree: 0 },
+        { status: 403 }
+      );
+    }
     if (isDemoMode && !getIpUsage(ip).allowed) {
       return NextResponse.json(
         {
@@ -106,10 +114,14 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    if (isDemoMode) consumeIpUsage(ip);
     logPublicGeneration('refine', !isDemoMode);
+    if (!isDemoMode) return NextResponse.json({ image: imageBase64 });
 
-    return NextResponse.json({ image: imageBase64 });
+    consumeIpUsage(ip);
+    const used = getFreeUsed(req) + 1;
+    const response = NextResponse.json({ image: imageBase64, remainingFree: Math.max(0, getFreeRemaining(req) - 1) });
+    setFreeUsed(response, used);
+    return response;
   } catch (error) {
     console.error('Gemini Refine API Error:', error);
     const errMsg = error instanceof Error ? error.message : '';

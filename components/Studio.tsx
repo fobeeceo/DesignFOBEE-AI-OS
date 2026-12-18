@@ -3,10 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 import Image from 'next/image';
 import { FREE_GENERATIONS, ROOM_TYPES, STYLES } from '@/lib/constants';
-import { useLocalStorage } from '@/lib/useLocalStorage';
 import CompareSlider from './CompareSlider';
 import Reveal from './Reveal';
 import { ContactForm } from './home/ContactForm';
+
+const BYOK_STORAGE_KEY = 'designfobee_byok_key';
+const BYOK_USES_KEY = 'designfobee_byok_session_uses';
+const FREE_EXHAUSTED_TEXT = `무료 체험 ${FREE_GENERATIONS}회를 모두 사용하셨습니다. 아래 "내 Gemini API 키로 계속 이용"을 켜고 본인 API 키를 등록하면 본인 사용량·요금제에 따라 추가로 이용할 수 있습니다. 바로 상담을 원하시면 상담 신청을 남겨 주세요.`;
+const SCHEDULE_OPTIONS = ['1개월 이내', '3개월 이내', '6개월 이내', '미정'] as const;
 
 const LOADING_STATUSES = [
   '공간 구조 분석 중...',
@@ -64,15 +68,20 @@ export default function Studio() {
   const [isFloorPlanDragOver, setIsFloorPlanDragOver] = useState(false);
   const floorPlanInputRef = useRef<HTMLInputElement>(null);
 
-  // 무료 체험 횟수 + BYOK (localStorage와 동기화)
-  const [freeCountRaw, setFreeCountRaw] = useLocalStorage(
-    'designfobee_free_generations',
-    String(FREE_GENERATIONS)
-  );
-  const freeCount = Number(freeCountRaw);
-  const [byokModeRaw, setByokModeRaw] = useLocalStorage('designfobee_byok_mode', 'false');
-  const byokMode = byokModeRaw === 'true';
-  const [byokKey, setByokKey] = useLocalStorage('designfobee_byok_key', '');
+  // 무료 체험 남은 횟수 — 서버(HttpOnly 쿠키)가 센 값을 받아 표시만 한다(null = 확인 전).
+  const [freeRemaining, setFreeRemaining] = useState<number | null>(null);
+  const freeExhausted = freeRemaining !== null && freeRemaining <= 0;
+
+  // 본인 Gemini API 키(BYOK). 기본은 sessionStorage(탭을 닫으면 삭제),
+  // "이 기기에 기억하기"를 켠 경우에만 localStorage에 둔다. 서버에는 저장하지 않는다.
+  const [byokMode, setByokMode] = useState(false);
+  const [byokKey, setByokKey] = useState('');
+  const [rememberKey, setRememberKey] = useState(false);
+  const [byokSessionUses, setByokSessionUses] = useState(0);
+
+  // 견적 상담 정보(예상 견적은 실측 후 담당 디자이너가 안내 — 화면에서 금액을 지어내지 않는다).
+  const [areaPyeong, setAreaPyeong] = useState('');
+  const [schedule, setSchedule] = useState<string>(SCHEDULE_OPTIONS[0]);
 
   // 생성 상태
   const [isLoading, setIsLoading] = useState(false);
@@ -100,7 +109,71 @@ export default function Studio() {
     return () => window.removeEventListener('designfobee:style', onPickStyle);
   }, []);
 
-  const handleByokToggle = () => setByokModeRaw(String(!byokMode));
+  useEffect(() => {
+    fetch('/api/generate')
+      .then((res) => res.json())
+      .then((data) => {
+        if (typeof data.remainingFree === 'number') setFreeRemaining(data.remainingFree);
+      })
+      .catch(() => {});
+
+    try {
+      const remembered = localStorage.getItem(BYOK_STORAGE_KEY);
+      const sessionKey = sessionStorage.getItem(BYOK_STORAGE_KEY);
+      const stored = remembered || sessionKey || '';
+      if (stored) {
+        setByokKey(stored);
+        setByokMode(true);
+        setRememberKey(Boolean(remembered));
+      }
+      setByokSessionUses(Number(sessionStorage.getItem(BYOK_USES_KEY)) || 0);
+      // 예전 버전이 브라우저에 남긴 무료 횟수·모드 값은 더 이상 쓰지 않는다.
+      localStorage.removeItem('designfobee_free_generations');
+      localStorage.removeItem('designfobee_byok_mode');
+    } catch {
+      // 저장소 접근이 막힌 브라우저(사생활 보호 모드 등) — 키는 이번 화면에서만 쓴다.
+    }
+  }, []);
+
+  const saveKey = (key: string, remember: boolean) => {
+    try {
+      localStorage.removeItem(BYOK_STORAGE_KEY);
+      sessionStorage.removeItem(BYOK_STORAGE_KEY);
+      if (key) (remember ? localStorage : sessionStorage).setItem(BYOK_STORAGE_KEY, key);
+    } catch {
+      // 저장 실패해도 이번 화면의 상태로는 계속 쓸 수 있다.
+    }
+  };
+
+  const handleKeyChange = (key: string) => {
+    setByokKey(key);
+    saveKey(key.trim(), rememberKey);
+  };
+
+  const handleRememberToggle = () => {
+    const next = !rememberKey;
+    setRememberKey(next);
+    saveKey(byokKey.trim(), next);
+  };
+
+  const handleDeleteKey = () => {
+    saveKey('', false);
+    setByokKey('');
+    setRememberKey(false);
+    setByokMode(false);
+  };
+
+  const countByokUse = () => {
+    setByokSessionUses((prev) => {
+      const next = prev + 1;
+      try {
+        sessionStorage.setItem(BYOK_USES_KEY, String(next));
+      } catch {}
+      return next;
+    });
+  };
+
+  const handleByokToggle = () => setByokMode((prev) => !prev);
 
   const handleImageFile = (file: File) => {
     if (!file) return;
@@ -146,10 +219,8 @@ export default function Studio() {
       setErrorMsg('공간 인테리어를 위해 먼저 사진을 업로드해 주세요.');
       return;
     }
-    if (!byokMode && freeCount <= 0) {
-      setErrorMsg(
-        `무료 체험 횟수(${FREE_GENERATIONS}회)를 모두 사용하셨습니다. "내 Gemini API 키로 계속 이용"을 켜고 본인 API 키를 등록해 주세요.`
-      );
+    if (!byokMode && freeExhausted) {
+      setErrorMsg(FREE_EXHAUSTED_TEXT);
       return;
     }
     if (byokMode && !byokKey.trim()) {
@@ -181,6 +252,7 @@ export default function Studio() {
       });
 
       const data = await res.json();
+      if (typeof data.remainingFree === 'number') setFreeRemaining(data.remainingFree);
       if (!res.ok) {
         throw new Error(data.error || '이미지 생성에 실패했습니다.');
       }
@@ -188,9 +260,7 @@ export default function Studio() {
       setResultImage(`data:image/png;base64,${data.image}`);
       setGenerationTime(Number(((Date.now() - startTime) / 1000).toFixed(1)));
 
-      if (!byokMode) {
-        setFreeCountRaw(String(Math.max(0, freeCount - 1)));
-      }
+      if (byokMode) countByokUse();
     } catch (err) {
       console.error(err);
       setErrorMsg(
@@ -206,10 +276,8 @@ export default function Studio() {
 
   const handleRefine = async () => {
     if (!resultImage || !refineInput.trim()) return;
-    if (!byokMode && freeCount <= 0) {
-      setRefineError(
-        `무료 체험 횟수(${FREE_GENERATIONS}회)를 모두 사용하셨습니다. "내 Gemini API 키로 계속 이용"을 켜고 본인 API 키를 등록해 주세요.`
-      );
+    if (!byokMode && freeExhausted) {
+      setRefineError(FREE_EXHAUSTED_TEXT);
       return;
     }
 
@@ -228,6 +296,7 @@ export default function Studio() {
       });
 
       const data = await res.json();
+      if (typeof data.remainingFree === 'number') setFreeRemaining(data.remainingFree);
       if (!res.ok) {
         throw new Error(data.error || '반영에 실패했습니다.');
       }
@@ -237,9 +306,7 @@ export default function Studio() {
       setResultImage(nextImage);
       setRefineInput('');
 
-      if (!byokMode) {
-        setFreeCountRaw(String(Math.max(0, freeCount - 1)));
-      }
+      if (byokMode) countByokUse();
     } catch (err) {
       setRefineError(err instanceof Error ? err.message : '반영 중 오류가 발생했습니다.');
     } finally {
@@ -291,8 +358,10 @@ export default function Studio() {
             </div>
             <span className="rounded-full border border-line bg-paper-raised px-4 py-2 text-xs font-semibold text-ink-soft">
               {byokMode
-                ? '내 Gemini API 키로 이용 중'
-                : `무료 체험 ${FREE_GENERATIONS}회 중 ${freeCount}회 남음`}
+                ? `내 Gemini API 키로 이용 중 · 이번 방문 ${byokSessionUses}회 사용`
+                : freeRemaining === null
+                  ? `무료 체험 ${FREE_GENERATIONS}회 제공`
+                  : `무료 체험 ${FREE_GENERATIONS}회 중 ${freeRemaining}회 남음`}
             </span>
           </div>
         </Reveal>
@@ -341,7 +410,7 @@ export default function Studio() {
                     </ul>
                   )}
 
-                  {!byokMode && freeCount <= 0 ? (
+                  {!byokMode && freeExhausted ? (
                     <p className="mt-3 text-xs text-ink-soft">
                       무료 체험 횟수를 모두 사용했습니다. 아래 &quot;내 Gemini API 키로 계속 이용&quot;을 켜 주세요.
                     </p>
@@ -399,17 +468,54 @@ export default function Studio() {
                   </button>
                 </div>
 
-                {/* AI 디자인 상담 — 인테리어/가맹 상담과 완전히 분리된 전용 폼(전환 흐름 이탈 없이
-                    바로 여기서 접수, CEO 업무지시 Sprint 2 P1). */}
+                {/* 디자인 → 예상 견적 → 전문 상담을 한 화면에서 끊김 없이 잇는다.
+                    금액은 화면에서 계산하지 않는다 — prompts/pricing.ts 단가가 임시값이라
+                    실제 고객에게 보여줄 수 없다(원칙 2). 면적·일정을 받아 상담 접수에 함께 넘기고,
+                    예상 견적은 담당 디자이너가 실측 기준으로 안내한다. */}
                 <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-6 shadow-sm">
-                  <p className="text-center text-sm font-semibold text-ink">
-                    이 디자인으로 전문가 상담·예상 견적 받기
+                  <p className="text-center text-xs font-semibold uppercase tracking-[0.18em] text-clay">
+                    Step 2 · 예상 견적 · 전문 상담
                   </p>
-                  <p className="mt-1 text-center text-xs text-ink-soft">
-                    지금 확인한 AI 디자인을 기준으로 담당 디자이너가 연락드립니다.
+                  <p className="mt-2 text-center text-base font-semibold text-ink">
+                    이 디자인으로 예상 견적·전문 상담 받기
                   </p>
+                  <p className="mt-1 text-center text-sm leading-relaxed text-ink-soft">
+                    면적과 희망 일정을 알려주시면, 지금 보신 디자인을 기준으로 담당 디자이너가 예상
+                    견적을 안내해 드립니다. 정확한 금액은 현장 실측 후 확정됩니다.
+                  </p>
+                  <div className="mt-5 grid grid-cols-2 gap-3">
+                    <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                      공간 면적(평)
+                      <input
+                        type="number"
+                        inputMode="decimal"
+                        min="1"
+                        value={areaPyeong}
+                        onChange={(e) => setAreaPyeong(e.target.value)}
+                        placeholder="예: 25"
+                        className="w-full rounded-xl border border-line bg-paper-raised px-3 py-2.5 text-base text-ink placeholder-ink-faint focus:border-clay focus:outline-none"
+                      />
+                    </label>
+                    <label className="flex flex-col gap-1.5 text-sm font-medium text-ink">
+                      희망 시공 시기
+                      <select
+                        value={schedule}
+                        onChange={(e) => setSchedule(e.target.value)}
+                        className="w-full rounded-xl border border-line bg-paper-raised px-3 py-2.5 text-base text-ink focus:border-clay focus:outline-none"
+                      >
+                        {SCHEDULE_OPTIONS.map((option) => (
+                          <option key={option} value={option}>
+                            {option}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  </div>
                   <div className="mt-5">
-                    <ContactForm variant="ai_design" />
+                    <ContactForm
+                      variant="ai_design"
+                      context={`[AI 디자인] 공간: ${ROOM_TYPES.find((r) => r.id === selectedRoom)?.label ?? selectedRoom} · 스타일: ${STYLES.find((st) => st.id === selectedStyle)?.label ?? selectedStyle} · 면적: ${areaPyeong ? `${areaPyeong}평` : '미입력'} · 희망 시기: ${schedule}${refineHistory.length ? ` · 추가 요청: ${refineHistory.map((h) => h.instruction).join(' / ')}` : ''}`}
+                    />
                   </div>
                 </div>
               </div>
@@ -685,13 +791,36 @@ export default function Studio() {
                           id="byok-key"
                           type="password"
                           value={byokKey}
-                          onChange={(e) => setByokKey(e.target.value)}
+                          onChange={(e) => handleKeyChange(e.target.value)}
+                          autoComplete="off"
                           placeholder="AI Studio에서 복사한 API Key를 입력해 주세요"
                           className="w-full rounded-xl border border-line bg-paper-raised px-4 py-3 text-sm text-ink placeholder-ink-faint transition-colors focus:border-clay focus:outline-none"
                         />
-                        <p className="text-[10px] leading-relaxed text-ink-faint">
-                          ※ 입력된 API 키는 브라우저 로컬 스토리지에만 보관되며, 서버 로그나 다른
-                          곳에 절대 저장되지 않습니다.
+                        <div className="flex flex-wrap items-center justify-between gap-2">
+                          <label className="flex cursor-pointer items-center gap-2 text-xs text-ink-soft">
+                            <input
+                              type="checkbox"
+                              checked={rememberKey}
+                              onChange={handleRememberToggle}
+                              className="h-4 w-4 accent-clay"
+                            />
+                            이 기기에 기억하기 (공용 PC에서는 끄세요)
+                          </label>
+                          {byokKey && (
+                            <button
+                              type="button"
+                              onClick={handleDeleteKey}
+                              className="cursor-pointer rounded-full border border-line-strong px-3 py-1 text-xs font-semibold text-ink-soft transition-colors hover:border-clay hover:text-clay"
+                            >
+                              키 삭제
+                            </button>
+                          )}
+                        </div>
+                        <p className="text-xs leading-relaxed text-ink-faint">
+                          ※ 키는 이 브라우저에만 보관됩니다(기본: 탭을 닫으면 삭제). 디자인 생성 요청 때만
+                          서버를 거쳐 Google로 전달되며, 서버에는 저장하지 않습니다. 이번 방문에서 내 키로{' '}
+                          {byokSessionUses}회 사용했습니다. 실제 요금·한도는 Google AI Studio에서 확인해
+                          주세요.
                         </p>
                       </div>
                     )}

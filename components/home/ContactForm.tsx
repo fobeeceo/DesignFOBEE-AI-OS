@@ -60,7 +60,14 @@ const VARIANT_CONFIG: Record<ContactFormVariant, { source: string; submitLabel: 
  * (2026-07-29 확인, 이 폼의 버그가 아니라 인프라 문제) — 그래서 실패 시에도 리드를 놓치지
  * 않도록 전화·이메일 폴백 안내를 함께 보여준다.
  */
-export function ContactForm({ variant = "interior" }: { variant?: ContactFormVariant }) {
+export function ContactForm({
+  variant = "interior",
+  context,
+}: {
+  variant?: ContactFormVariant;
+  /** 폼 밖에서 정해진 상담 정보(예: AI 디자인 스타일·면적). 문의 내용 앞에 붙여 접수한다. */
+  context?: string;
+}) {
   const [state, setState] = useState<SubmitState>("idle");
   const [purpose, setPurpose] = useState<string>(VARIANT_DEFAULT_PURPOSE[variant]);
   const config = VARIANT_CONFIG[variant];
@@ -79,7 +86,7 @@ export function ContactForm({ variant = "interior" }: { variant?: ContactFormVar
     setState("submitting");
 
     try {
-      const message = `[상담 목적: ${purpose}]${values.message ? `\n${values.message}` : ""}`;
+      const message = `[상담 목적: ${purpose}]${context ? `\n${context}` : ""}${values.message ? `\n${values.message}` : ""}`.slice(0, 1000);
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
