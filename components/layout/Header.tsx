@@ -21,6 +21,7 @@ export function Header() {
   const [open, setOpen] = useState(false);
 
   return (
+    <>
     <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur">
       <div className="container-px mx-auto flex h-16 max-w-6xl items-center justify-between">
         <a href="/" className="text-lg font-bold tracking-tight">
@@ -56,8 +57,11 @@ export function Header() {
           <Menu className="h-6 w-6" />
         </button>
       </div>
-
-      <MobileNav open={open} onClose={() => setOpen(false)} items={NAV_ITEMS} />
     </header>
+
+    {/* 모바일 메뉴는 header 밖에 둔다 — header의 backdrop-blur(backdrop-filter)가 fixed 자식의
+        기준 상자를 header(64px)로 묶어, 메뉴가 화면을 덮지 못하고 본문 위에 투명하게 겹쳤다. */}
+    <MobileNav open={open} onClose={() => setOpen(false)} items={NAV_ITEMS} />
+    </>
   );
 }
