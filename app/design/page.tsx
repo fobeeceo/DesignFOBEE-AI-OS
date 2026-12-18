@@ -37,7 +37,7 @@ export default function DesignPage() {
               </span>
               <span className="hidden text-line-strong sm:inline">·</span>
               <span>
-                개인 Gemini API Key를 연결하면 본인의 API 사용량 기준으로 계속 이용할 수 있습니다.
+                본인 Gemini API Key를 연결하면 본인 사용량·요금제에 따라 추가로 이용할 수 있습니다.
               </span>
             </div>
           </div>

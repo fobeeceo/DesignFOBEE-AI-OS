@@ -148,7 +148,7 @@ export default function Studio() {
     }
     if (!byokMode && freeCount <= 0) {
       setErrorMsg(
-        `무료 체험 횟수(${FREE_GENERATIONS}회)를 모두 사용하셨습니다. "내 API 키로 무제한 사용" 토글을 켜고 무료 발급받은 개인 API 키를 등록해 주세요.`
+        `무료 체험 횟수(${FREE_GENERATIONS}회)를 모두 사용하셨습니다. "내 Gemini API 키로 계속 이용"을 켜고 본인 API 키를 등록해 주세요.`
       );
       return;
     }
@@ -208,7 +208,7 @@ export default function Studio() {
     if (!resultImage || !refineInput.trim()) return;
     if (!byokMode && freeCount <= 0) {
       setRefineError(
-        `무료 체험 횟수(${FREE_GENERATIONS}회)를 모두 사용하셨습니다. "내 API 키로 무제한 사용" 토글을 켜고 개인 API 키를 등록해 주세요.`
+        `무료 체험 횟수(${FREE_GENERATIONS}회)를 모두 사용하셨습니다. "내 Gemini API 키로 계속 이용"을 켜고 본인 API 키를 등록해 주세요.`
       );
       return;
     }
@@ -291,7 +291,7 @@ export default function Studio() {
             </div>
             <span className="rounded-full border border-line bg-paper-raised px-4 py-2 text-xs font-semibold text-ink-soft">
               {byokMode
-                ? '내 API 키로 무제한 사용 중'
+                ? '내 Gemini API 키로 이용 중'
                 : `무료 체험 ${FREE_GENERATIONS}회 중 ${freeCount}회 남음`}
             </span>
           </div>
@@ -343,7 +343,7 @@ export default function Studio() {
 
                   {!byokMode && freeCount <= 0 ? (
                     <p className="mt-3 text-xs text-ink-soft">
-                      무료 체험 횟수를 모두 사용했습니다. 위 &quot;내 API 키로 무제한 사용&quot;을 켜주세요.
+                      무료 체험 횟수를 모두 사용했습니다. 아래 &quot;내 Gemini API 키로 계속 이용&quot;을 켜 주세요.
                     </p>
                   ) : (
                     <form
@@ -644,16 +644,16 @@ export default function Studio() {
                   <div className="rounded-2xl border border-line bg-paper p-5">
                     <div className="flex items-center justify-between gap-4">
                       <div>
-                        <p className="text-sm font-bold text-ink">내 API 키로 무제한 사용</p>
+                        <p className="text-sm font-bold text-ink">내 Gemini API 키로 계속 이용</p>
                         <p className="mt-0.5 text-xs text-ink-soft">
-                          무료 Gemini API 키를 등록하면 횟수 제한 없이 이용할 수 있습니다.
+                          본인 키를 연결하면 본인 Google 계정의 사용량·요금제에 따라 추가로 이용할 수 있습니다. 요금은 Google이 본인에게 청구합니다.
                         </p>
                       </div>
                       <button
                         onClick={handleByokToggle}
                         role="switch"
                         aria-checked={byokMode}
-                        aria-label="내 API 키로 무제한 사용"
+                        aria-label="내 Gemini API 키로 계속 이용"
                         className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-clay ${
                           byokMode ? 'bg-clay' : 'bg-line-strong'
                         }`}
@@ -678,7 +678,7 @@ export default function Studio() {
                             rel="noopener noreferrer"
                             className="font-bold text-clay underline underline-offset-2"
                           >
-                            무료 API 키 발급 (1분)
+                            API 키 발급 (Google AI Studio)
                           </a>
                         </div>
                         <input

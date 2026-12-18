@@ -53,7 +53,7 @@ export async function POST(req: NextRequest) {
     if (isDemoMode && !getIpUsage(ip).allowed) {
       return NextResponse.json(
         {
-          error: `데모 일일 제한(IP당 하루 ${DAILY_IP_LIMIT}회)을 초과했습니다. 무제한 사용을 위해 "내 API 키로 무제한 사용" 모드를 켜고 무료 API 키를 등록해 주세요.`,
+          error: `데모 일일 제한(IP당 하루 ${DAILY_IP_LIMIT}회)을 초과했습니다. 계속 이용하시려면 "내 Gemini API 키로 계속 이용"을 켜고 본인 API 키를 등록해 주세요(본인 요금제·사용량 기준).`,
         },
         { status: 429 }
       );
@@ -159,7 +159,7 @@ export async function POST(req: NextRequest) {
 
     if (errMsg.includes('RESOURCE_EXHAUSTED') || errMsg.includes('quota') || errMsg.includes('429')) {
       return NextResponse.json(
-        { error: 'API 무료 요청 할당량을 초과했습니다. 잠시 후 다시 시도해 주세요.' },
+        { error: 'API 요청 한도를 초과했습니다. 잠시 후 다시 시도하거나, 본인 키라면 Google AI Studio의 요금제·한도를 확인해 주세요.' },
         { status: 429 }
       );
     }
