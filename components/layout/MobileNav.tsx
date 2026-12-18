@@ -19,7 +19,7 @@ export function MobileNav({ open, onClose, items }: MobileNavProps) {
   if (!open) return null;
 
   return (
-    <div className="animate-fade-in fixed inset-0 z-50 flex flex-col bg-background xl:hidden">
+    <div className="animate-fade-in fixed inset-0 z-50 flex flex-col bg-background md:hidden">
       <div className="container-px flex h-16 items-center justify-between border-b border-border">
         <span className="text-lg font-bold">DesignFOBEE</span>
         <button aria-label="메뉴 닫기" onClick={onClose}>
@@ -40,19 +40,11 @@ export function MobileNav({ open, onClose, items }: MobileNavProps) {
         ))}
 
         <a
-          href="/design"
+          href="/#contact"
           onClick={onClose}
           className={buttonVariants({ size: "lg", className: "mt-4 w-full" })}
         >
-          AI 디자인 시작하기
-        </a>
-
-        <a
-          href="/owner"
-          onClick={onClose}
-          className="rounded-full border border-[#8C4A32]/30 bg-[#8C4A32]/5 py-2 text-center text-sm font-semibold text-[#8C4A32]"
-        >
-          점주 포탈
+          상담 신청
         </a>
 
         <a

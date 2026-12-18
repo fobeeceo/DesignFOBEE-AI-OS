@@ -5,15 +5,16 @@ import { Menu } from "lucide-react";
 import { buttonVariants } from "@/components/ui/button";
 import { MobileNav } from "@/components/layout/MobileNav";
 
+/**
+ * 메인 상단은 DesignFOBEE 고객 동선만 둔다(2026-12-18 대표 승인, 11개 → 4개 + 상담 버튼).
+ * 서비스·프로세스·자서전·가맹상담·점주 포탈은 지우지 않고 푸터 링크로 옮겼다.
+ * GBRICK Coffee는 별도 브랜드 입구(/#gbrick → /franchise, /gbrick)로 하나만 남긴다.
+ */
 const NAV_ITEMS = [
-  { label: "회사소개", href: "/about" },
-  { label: "서비스", href: "/#services" },
-  { label: "프로세스", href: "/#process" },
+  { label: "AI 인테리어", href: "/design" },
   { label: "포트폴리오", href: "/#portfolio" },
-  { label: "AI 디자인", href: "/design" },
+  { label: "회사소개", href: "/about" },
   { label: "GBRICK Coffee", href: "/#gbrick" },
-  { label: "가맹상담", href: "/franchise" },
-  { label: "자서전", href: "/memoir" },
 ];
 
 export function Header() {
@@ -26,7 +27,7 @@ export function Header() {
           DesignFOBEE
         </a>
 
-        <nav className="hidden items-center gap-4 xl:flex">
+        <nav className="hidden items-center gap-6 md:flex">
           {NAV_ITEMS.map((item) => (
             <a
               key={item.href}
@@ -38,24 +39,18 @@ export function Header() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-2 xl:flex">
+        <div className="hidden items-center gap-3 md:flex">
           <a href="/login" className="text-sm font-medium text-muted-foreground hover:text-foreground">
             로그인
           </a>
-          <a
-            href="/owner"
-            className="rounded-full border border-[#8C4A32]/30 bg-[#8C4A32]/5 px-3 py-1 text-xs font-semibold text-[#8C4A32] transition-colors hover:bg-[#8C4A32]/10"
-          >
-            점주 포탈
-          </a>
-          <a href="/franchise#consult" className={buttonVariants({ size: "sm" })}>
-            가맹상담 신청
+          <a href="/#contact" className={buttonVariants({ size: "sm" })}>
+            상담 신청
           </a>
         </div>
 
         <button
           aria-label="메뉴 열기"
-          className="-m-2 p-2 xl:hidden"
+          className="-m-2 p-2 md:hidden"
           onClick={() => setOpen(true)}
         >
           <Menu className="h-6 w-6" />

@@ -2,6 +2,24 @@ import { COMPANY, FOUNDED_YEAR, yearsSince } from "@/lib/company/profile";
 
 const YEAR = new Date().getFullYear();
 
+/** 상단 메뉴에서 내린 항목은 지우지 않고 여기로 옮겼다(2026-12-18). 점주 포탈은 이곳과 로그인 화면에서 진입. */
+const FOOTER_LINKS = {
+  designfobee: [
+    { label: "AI 인테리어", href: "/design" },
+    { label: "서비스", href: "/#services" },
+    { label: "프로세스", href: "/#process" },
+    { label: "포트폴리오", href: "/#portfolio" },
+    { label: "상담 신청", href: "/#contact" },
+    { label: "자서전", href: "/memoir" },
+  ],
+  gbrick: [
+    { label: "브랜드 소개", href: "/#gbrick" },
+    { label: "매장 안내", href: "/gbrick/info" },
+    { label: "가맹 상담", href: "/franchise" },
+    { label: "점주 포탈", href: "/owner" },
+  ],
+};
+
 /**
  * 회사 정보 / 사업자 정보 / SNS 링크.
  * 사업자등록번호는 COMPANY(lib/company/profile.ts)에서 가져온다.
@@ -39,9 +57,23 @@ export function Footer() {
             </p>
           </div>
 
-          <div className="text-sm text-muted-foreground space-y-1">
-            <p className="font-medium text-foreground">GBRICK Coffee</p>
-            <p>공간과 커피를 결합한 브랜드</p>
+          <div className="grid grid-cols-2 gap-6 text-sm text-muted-foreground">
+            <nav aria-label="DesignFOBEE 바로가기" className="flex flex-col gap-2">
+              <p className="font-medium text-foreground">DesignFOBEE</p>
+              {FOOTER_LINKS.designfobee.map((link) => (
+                <a key={link.href} href={link.href} className="hover:text-accent">
+                  {link.label}
+                </a>
+              ))}
+            </nav>
+            <nav aria-label="GBRICK Coffee 바로가기" className="flex flex-col gap-2">
+              <p className="font-medium text-foreground">GBRICK Coffee</p>
+              {FOOTER_LINKS.gbrick.map((link) => (
+                <a key={link.href} href={link.href} className="hover:text-accent">
+                  {link.label}
+                </a>
+              ))}
+            </nav>
           </div>
         </div>
 

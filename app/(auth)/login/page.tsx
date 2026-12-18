@@ -29,6 +29,13 @@ export default function LoginPage() {
           회원가입
         </Link>
       </p>
+
+      <p className="text-center text-sm text-muted-foreground">
+        GBRICK Coffee 가맹점주이신가요?{" "}
+        <a href="/owner" className="font-medium text-foreground underline underline-offset-4">
+          점주 포탈로 이동
+        </a>
+      </p>
     </main>
   );
 }
