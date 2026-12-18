@@ -89,9 +89,39 @@ function ProjectCard({ project, featured }: { project: Project; featured?: boole
 
 const CATEGORIES = ["전체", ...Array.from(new Set(PROJECTS.map((p) => p.category.split(" ")[0])))];
 
+/**
+ * "전체" 탭 순서 — 분야를 번갈아 보여준다(2026-12-18 대표 지시: 첫 줄에 GBRICK만 연속 노출 금지).
+ * 리테일 → 교회 → 오피스 → 카페 → 그 외 순으로 한 장씩 돌아가며 꺼낸다. 분야 안의 순서는 원래대로.
+ * 새 사진이 추가돼도 자동으로 섞이므로 순서를 손으로 관리하지 않는다(원칙 5).
+ */
+const ALL_ORDER = ["리테일", "교회", "오피스", "카페"];
+
+function interleaveByCategory(projects: Project[]): Project[] {
+  const groups = new Map<string, Project[]>();
+  for (const p of projects) {
+    const key = p.category.split(" ")[0];
+    groups.set(key, [...(groups.get(key) ?? []), p]);
+  }
+  const keys = Array.from(groups.keys()).sort((a, b) => {
+    const ia = ALL_ORDER.indexOf(a);
+    const ib = ALL_ORDER.indexOf(b);
+    return (ia === -1 ? ALL_ORDER.length : ia) - (ib === -1 ? ALL_ORDER.length : ib);
+  });
+  const result: Project[] = [];
+  for (let round = 0; result.length < projects.length; round++) {
+    for (const key of keys) {
+      const item = groups.get(key)?.[round];
+      if (item) result.push(item);
+    }
+  }
+  return result;
+}
+
+const ALL_PROJECTS = interleaveByCategory(PROJECTS);
+
 export function PortfolioSection() {
   const [cat, setCat] = useState("전체");
-  const filtered = cat === "전체" ? PROJECTS : PROJECTS.filter((p) => p.category.startsWith(cat));
+  const filtered = cat === "전체" ? ALL_PROJECTS : PROJECTS.filter((p) => p.category.startsWith(cat));
 
   return (
     <section id="portfolio" className="py-20 sm:py-28">
@@ -99,7 +129,7 @@ export function PortfolioSection() {
         <SectionHeading
           eyebrow="Portfolio"
           title={`${yearsSince(FOUNDED_YEAR)}년의 경험이 만든 공간들`}
-          description="GBRICK Coffee 매장을 비롯해 카페·리테일·오피스 등 다양한 공간을 직접 설계·시공해왔습니다."
+          description="리테일·교회·오피스·카페, 그리고 GBRICK Coffee 매장까지 다양한 공간을 직접 설계·시공해왔습니다."
         />
 
         {/* 카테고리 필터 */}
