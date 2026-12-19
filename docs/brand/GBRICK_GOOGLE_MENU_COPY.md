@@ -78,7 +78,7 @@ Google Business Profile → 메뉴 편집 → 섹션별 항목 추가.
 |---|---|---|
 | **메뉴명** | 뱅쇼 (겨울 한정) | Vin Chaud / Mulled Wine (Winter only) |
 | **가격** | ₩7,800 | ₩7,800 |
-| **설명** | 레드와인과 과일을 베이스로 한 무알콜 따뜻한 음료. 겨울 시즌 한정. 핫만 제공. | Warm non-alcoholic mulled wine with red wine and fruit. Winter season only. Hot only. |
+| **설명** | 레드와인 사용 · 소량 알코올 잔존 가능 · 핫만 제공 · 겨울 한정 | Made with red wine; may contain a small amount of alcohol · hot only · winter seasonal |
 
 ---
 

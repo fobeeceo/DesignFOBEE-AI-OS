@@ -27,7 +27,7 @@ export const GBRICK_FOUNDED_YEAR = 2013;
  * 지브릭커피 / GBRICK Coffee 기준 정보 — 대표 확인 2026-10-26 (CEO 추가 결정).
  * AI 검색 개선 콘텐츠(docs/ai-search-business/drafts/gbrick/)는 이 값만 근거로 쓴다.
  *
- * ⚠️ 여기에 없는 항목(주차 조건·한옥마을까지 도보 시간)은
+ * ⚠️ 여기에 없는 항목(주차 조건)은
  *    대표가 확인하지 않았다. 임의로 채우지 않는다(§0-2 원칙 2). 확인되면 이 객체에 추가한다.
  * ⚠️ 팥빙수는 고정된 영업 보장 기간이 아니다. 기온과 매장 상황에 따라 달라질 수 있다.
  */
@@ -63,7 +63,9 @@ export const GBRICK_BRAND = {
    * 아메리카노 2종 — 고객이 원두 선택. 2026-11-04 대표 결정으로 분리 확정.
    * (기존값 "자체 블렌딩 원두"는 공개 메뉴와 불일치 — 2026-11-04 사실 정정)
    */
-  beans: "스페셜티 원두 (고소한 맛) / 예가체프 원두 (과일 산미) — 선택",
+  /** 공개 표기 (대표 지시 2026-12-19): "직접 로스팅"이 아니라 원두 선택형으로 사실대로 쓴다. */
+  beans: "스페셜티 원두 선택형(지브릭 전용 블렌드 / 에티오피아 예가체프)",
+  beansEn: "Choice of specialty beans (GBRICK house blend / Ethiopia Yirgacheffe)",
   /**
    * 블렌드 원두 생산 방식 (대표 확인 2026-11-17).
    * 매장 로스팅이 아니라 파주 로스팅 공장 OEM 생산이다 — "직접 로스팅"·"매일 로스팅"이라고 쓰지 않는다.
@@ -103,14 +105,16 @@ export const GBRICK_BRAND = {
    *   겨울 한정 메뉴 (대표 확인 2026-12-17).
    * 딸기 말차 라떼 5,300원 — 대표 확인 2026-12-17 (주문 앱에도 추가). 구성·온도는 확인 전이라 설명을 비워 둔다.
    * 자몽 음료는 이 값(에이드 5,500원·티 6,000원)이 실제 매장 가격 — 대표 확인 2026-12-17, 주문 앱도 같은 값으로 맞춤.
+   * 뱅쇼: "무알콜"은 사실이 아니다(대표 정정 2026-12-19). 레드와인을 쓰며 소량의 알코올이 남을 수 있다 — 무알콜로 쓰지 않는다.
+   * 겨울 세트 4종: 대표 지시(2026-12-19). 사전 예약 시에만 이용 가능 — 이 표기를 빼지 않는다.
    */
   menu: [
     {
       section: "커피",
       sectionEn: "Coffee",
       items: [
-        { name: "아메리카노 (스페셜티)", nameEn: "Americano (Specialty beans)", price: 3500, note: "고소한 맛 · 핫/아이스", noteEn: "Nutty, full-bodied · hot or iced" },
-        { name: "아메리카노 (예가체프)", nameEn: "Americano (Ethiopia Yirgacheffe)", price: 3500, note: "과일 산미 · 핫/아이스", noteEn: "Fruity acidity · hot or iced" },
+        { name: "아메리카노 (스페셜티 블렌드)", nameEn: "Americano (Specialty Blend)", price: 3500, note: "지브릭 전용 블렌드 · 고소한 맛 · 핫/아이스 · 디카페인 +₩500", noteEn: "GBRICK house blend · nutty, full-bodied · hot or iced · decaf +₩500" },
+        { name: "아메리카노 (에티오피아 예가체프)", nameEn: "Americano (Ethiopia Yirgacheffe)", price: 3500, note: "과일 산미 · 핫/아이스 · 디카페인 +₩500", noteEn: "Fruity acidity · hot or iced · decaf +₩500" },
       ],
     },
     {
@@ -141,8 +145,18 @@ export const GBRICK_BRAND = {
       section: "계절 한정",
       sectionEn: "Seasonal",
       items: [
-        { name: "뱅쇼", nameEn: "Vin Chaud (alcohol-free)", price: 7800, note: "무알콜 · 핫만 · 겨울 한정", noteEn: "Alcohol-free mulled wine-style drink · hot only · winter only", alcoholFree: true },
-        { name: "수제 팥빙수", nameEn: "Homemade Patbingsu (Red Bean Shaved Ice)", price: 12000, note: "직접 만든 팥·인절미·우유얼음 · 여름 한정", noteEn: "House-made red bean, injeolmi rice cake, milk ice · summer only" },
+        { name: "뱅쇼", nameEn: "Vin Chaud (Mulled Wine)", price: 7800, note: "레드와인 사용 · 소량 알코올 잔존 가능 · 핫만 제공 · 겨울 한정", noteEn: "Made with red wine; may contain a small amount of alcohol · hot only · winter seasonal" },
+        { name: "수제 눈꽃팥빙수", nameEn: "Homemade Snowflake Patbingsu (Red Bean Shaved Ice)", price: 12000, note: "직접 만든 팥·인절미·우유얼음 · 하절기 한정", noteEn: "House-made red bean, injeolmi rice cake, milk ice · summer only" },
+      ],
+    },
+    {
+      section: "겨울 세트",
+      sectionEn: "Winter Sets",
+      items: [
+        { name: "아메리카노 + 붕어빵 3개", nameEn: "Americano + Bungeoppang (3 pieces)", price: 6500, note: "사전 예약 시 이용 가능 · 겨울 한정", noteEn: "Available with advance reservation · winter only" },
+        { name: "뱅쇼 + 스콘", nameEn: "Vin Chaud + Scone", price: 9900, note: "사전 예약 시 이용 가능 · 겨울 한정", noteEn: "Available with advance reservation · winter only" },
+        { name: "뱅쇼 + 르뱅쿠키", nameEn: "Vin Chaud + Levain Cookie", price: 10900, note: "사전 예약 시 이용 가능 · 겨울 한정", noteEn: "Available with advance reservation · winter only" },
+        { name: "라떼 + 크로크무슈", nameEn: "Latte + Croque Monsieur", price: 9400, note: "사전 예약 시 이용 가능 · 겨울 한정", noteEn: "Available with advance reservation · winter only" },
       ],
     },
   ],
@@ -152,12 +166,12 @@ export const GBRICK_BRAND = {
     leadTime: "하루 전 또는 최소 5시간 전 주문",
   },
   mainMenu: [
-    "아메리카노 (스페셜티)",
-    "아메리카노 (예가체프)",
+    "아메리카노 (스페셜티 블렌드)",
+    "아메리카노 (에티오피아 예가체프)",
     "수제 에이드 자몽",
     "수제티 생자몽",
     "뱅쇼",
-    "수제 팥빙수",
+    "수제 눈꽃팥빙수",
   ],
   patbingsu: {
     seasonal: true,
@@ -165,7 +179,11 @@ export const GBRICK_BRAND = {
     typicalMonths: "4~9월경",
     note: "고정된 영업 보장 기간이 아니며, 실제 운영은 기온과 매장 상황에 따라 달라질 수 있습니다.",
   },
-  phone: "02-517-1474",
+  /**
+   * 매장 전화 (대표 지시 2026-12-19). 매장 안내·FAQ·JSON-LD는 이 번호만 쓴다.
+   * 본사·가맹 상담 번호 02-517-1474는 COMPANY.phone(푸터·가맹 상담 영역)에만 둔다.
+   */
+  phone: "02-725-1458",
   /** 영업시간 (대표 확인 2026-12-03): 모든 요일 동일, 연중무휴. */
   hours: {
     opens: "09:00",
@@ -179,10 +197,10 @@ export const GBRICK_BRAND = {
     tiktok: "https://www.tiktok.com/@gbrick.coffee.seou",
   },
   confirmedBy: "대표 확인 2026-10-26",
-  /** 은평한옥마을까지 거리 (대표 확인 2026-12-17). 도보 시간은 아직 미확인이라 쓰지 않는다. */
-  hanokVillage: { distance: "약 800m", distanceEn: "about 800 m" },
+  /** 은평한옥마을까지 거리 (대표 확인 2026-12-17) · 도보 시간 (대표 지시 2026-12-19). */
+  hanokVillage: { distance: "약 800m", walk: "도보 13분", distanceEn: "about 800 m", walkEn: "a 13-minute walk" },
   /** 대표가 아직 확인하지 않은 항목 — 값을 넣지 않는다. */
-  unconfirmed: ["주차 조건", "한옥마을까지 도보 시간"],
+  unconfirmed: ["주차 조건"],
 } as const;
 
 /** 지브릭커피 가격대 — 메뉴·베이커리 가격에서 자동 계산 (§14-A ① 하드코딩 금지) */

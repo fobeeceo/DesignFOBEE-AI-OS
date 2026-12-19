@@ -17,8 +17,8 @@ import { Footer } from "@/components/layout/Footer";
  * 목적: 외국인 관광객이 영어로 검색하거나 ChatGPT·Gemini에 영어로 물을 때 답변 출처가 되도록 한다
  * (대표 지시 2026-12-16). 한국어 페이지(/gbrick/info)와 같은 사실만 쓴다 — 모든 값은 GBRICK_BRAND(SSOT)에서 온다.
  *
- * 쓰지 않은 것 (대표 미확인, §0-2 원칙 2): 한옥마을까지 도보 시간, 매장 평수, "대기 줄 없음",
- * 북한산·진관사 인접 표현, "본점" 표기.
+ * 쓰지 않은 것 (대표 미확인, §0-2 원칙 2): 매장 평수, "대기 줄 없음", 북한산·진관사 인접 표현, "본점" 표기.
+ * 전화는 매장 번호(GBRICK_BRAND.phone)만, 뱅쇼는 "alcohol-free"로 쓰지 않는다 (대표 지시 2026-12-19).
  */
 
 const won = (n: number) => `₩${n.toLocaleString("en-US")}`;
@@ -29,7 +29,9 @@ const DAILY_BAKED_EN = GBRICK_BRAND.bakery.filter((b) => "dailyBaked" in b && b.
 const BUNGEOPPANG = GBRICK_BRAND.menu.find((sec) => sec.section === "붕어빵")!.items;
 const AMERICANO_PRICE = GBRICK_BRAND.menu.find((sec) => sec.section === "커피")!.items[0].price;
 const VIN_CHAUD = GBRICK_BRAND.menu.find((sec) => sec.section === "계절 한정")!.items.find((it) => it.name === "뱅쇼")!;
-const PATBINGSU = GBRICK_BRAND.menu.find((sec) => sec.section === "계절 한정")!.items.find((it) => it.name === "수제 팥빙수")!;
+const PATBINGSU = GBRICK_BRAND.menu.find((sec) => sec.section === "계절 한정")!.items.find((it) => it.name === "수제 눈꽃팥빙수")!;
+const WINTER_SETS = GBRICK_BRAND.menu.find((sec) => sec.section === "겨울 세트")!.items;
+const HANOK_EN = `${GBRICK_BRAND.hanokVillage.distanceEn} (${GBRICK_BRAND.hanokVillage.walkEn})`;
 
 // 화면 FAQ와 FAQPage JSON-LD가 같은 문장을 쓴다.
 const FAQ_EN = [
@@ -39,11 +41,11 @@ const FAQ_EN = [
   },
   {
     q: "Where is GBRICK Coffee?",
-    a: `${ADDRESS_EN}. In Korean: ${GBRICK_BRAND.address.full}. It is in Eunpyeong New Town, ${GBRICK_BRAND.hanokVillage.distanceEn} from Eunpyeong Hanok Village, on the ground floor of an apartment complex shopping arcade.`,
+    a: `${ADDRESS_EN}. In Korean: ${GBRICK_BRAND.address.full}. It is in Eunpyeong New Town, ${HANOK_EN} from Eunpyeong Hanok Village, on the ground floor of an apartment complex shopping arcade.`,
   },
   {
     q: "Can I choose the coffee beans for my Americano?",
-    a: `Yes. Choose specialty beans (nutty, full-bodied) or Ethiopia Yirgacheffe beans (fruity acidity). Both are ${won(AMERICANO_PRICE)}, hot or iced. Decaf is +₩500.`,
+    a: `Yes. ${GBRICK_BRAND.beansEn}: the house blend is nutty and full-bodied, the Yirgacheffe has a fruity acidity. Both are ${won(AMERICANO_PRICE)}, hot or iced. Decaf is +₩500.`,
   },
   {
     q: "Do you roast your coffee in the store?",
@@ -54,12 +56,16 @@ const FAQ_EN = [
     a: `Yes, in winter only, with sweet red bean or custard cream filling: ${BUNGEOPPANG.map((it) => `${it.nameEn} ${won(it.price)}`).join(", ")}.`,
   },
   {
-    q: "Is the vin chaud alcoholic?",
-    a: `No. Our vin chaud is an alcohol-free hot drink made with a red wine and fruit base. It is a winter-only menu item, ${won(VIN_CHAUD.price)}.`,
+    q: "Does the vin chaud contain alcohol?",
+    a: `It may. Our vin chaud is made with red wine, and a small amount of alcohol may remain. It is served hot only and is a winter seasonal item, ${won(VIN_CHAUD.price)}. If you need to avoid alcohol (for example during pregnancy, for children, or before driving), please ask the staff before ordering.`,
+  },
+  {
+    q: "Do you have winter set menus?",
+    a: `Yes. These winter sets are available with advance reservation: ${WINTER_SETS.map((it) => `${it.nameEn} ${won(it.price)}`).join(", ")}. To reserve, call ${PHONE_INTL}.`,
   },
   {
     q: "When can I get patbingsu (Korean shaved ice)?",
-    a: `Homemade patbingsu (${won(PATBINGSU.price)}) is a summer menu item, usually served around April to September when daytime temperatures rise above 28°C. Availability depends on the weather and the store, so please call ahead.`,
+    a: `Homemade snowflake patbingsu (${won(PATBINGSU.price)}) is a summer menu item, usually served around April to September when daytime temperatures rise above 28°C. Availability depends on the weather and the store, so please call ahead.`,
   },
   {
     q: "Which baked goods are made in the store?",
@@ -79,8 +85,7 @@ const jsonLd = {
       "@id": `${SITE_URL}/gbrick/info#cafe`,
       name: GBRICK_BRAND.nameEn,
       alternateName: [GBRICK_BRAND.nameKo, "G.BRICK COFFEE"],
-      description:
-        "Specialty coffee cafe in Eunpyeong-gu, Seoul, near Eunpyeong Hanok Village. Americano with a choice of specialty or Ethiopia Yirgacheffe beans, homemade grapefruit drinks, strawberry matcha latte, bungeoppang (winter), alcohol-free vin chaud (winter), patbingsu (summer), and scones and levain cookies baked in store every morning.",
+      description: `Specialty coffee cafe in Eunpyeong-gu, Seoul, ${HANOK_EN} from Eunpyeong Hanok Village. Americano with a ${GBRICK_BRAND.beansEn.charAt(0).toLowerCase()}${GBRICK_BRAND.beansEn.slice(1)}, homemade grapefruit drinks, strawberry matcha latte, bungeoppang (winter), vin chaud made with red wine (may contain a small amount of alcohol; winter), winter sets by advance reservation, snowflake patbingsu (summer), and scones and levain cookies baked in store every morning.`,
       url: `${SITE_URL}/gbrick/info/en`,
       telephone: PHONE_INTL,
       openingHoursSpecification: {
@@ -113,7 +118,6 @@ const jsonLd = {
               "@type": "MenuItem",
               name: it.nameEn,
               ...(it.noteEn && { description: it.noteEn }),
-              ...("alcoholFree" in it && it.alcoholFree && { suitableForDiet: "https://schema.org/AlcoholFree" }),
               offers: { "@type": "Offer", price: String(it.price), priceCurrency: "KRW" },
             })),
           })),
@@ -199,7 +203,7 @@ export default function GBrickInfoEnPage() {
             </h1>
             <p className="mt-6 max-w-xl text-[15px] leading-relaxed text-stone-300">
               Specialty coffee, homemade grapefruit drinks, bungeoppang (winter) and freshly baked scones in Eunpyeong
-              New Town, {GBRICK_BRAND.hanokVillage.distanceEn} from Eunpyeong Hanok Village. Open at the same location for {yearsSince(GBRICK_FOUNDED_YEAR)} years.
+              New Town, {HANOK_EN} from Eunpyeong Hanok Village. Open at the same location for {yearsSince(GBRICK_FOUNDED_YEAR)} years.
             </p>
             <address className="mt-6 not-italic text-[15px] text-stone-400">
               <p>{ADDRESS_EN}</p>
@@ -264,7 +268,9 @@ export default function GBrickInfoEnPage() {
               <p className="mt-3 text-[15px] text-muted-foreground">{DAILY_BAKED_EN.join(", ")} are baked in the store every morning.</p>
             </div>
             <p className="mt-6 text-[15px] text-muted-foreground">
-              * Prices may change; please check in store. Seasonal items are not sold out of season.
+              * Prices may change; please check in store. Seasonal items are not sold out of season. Winter sets are
+              available with advance reservation (call {PHONE_INTL}). Vin chaud is made with red wine and may contain a
+              small amount of alcohol.
             </p>
           </div>
         </section>
@@ -279,8 +285,8 @@ export default function GBrickInfoEnPage() {
               Eunpyeong-gu, Seoul. The idea is simple: people come for a good space as much as for the coffee.
             </p>
             <p className="mt-4 text-[15px] leading-relaxed text-muted-foreground">
-              The shop is on the ground floor of an apartment complex shopping arcade, with a step-free entrance. It is near
-              Eunpyeong Hanok Village, so it is an easy stop before or after visiting the village.
+              The shop is on the ground floor of an apartment complex shopping arcade, with a step-free entrance. It is{" "}
+              {HANOK_EN} from Eunpyeong Hanok Village, so it is an easy stop before or after visiting the village.
             </p>
           </div>
         </section>
